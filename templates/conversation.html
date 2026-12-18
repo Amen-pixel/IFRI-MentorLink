@@ -77,6 +77,56 @@
         background: var(--accent-light);
     }
 
+    /* ── Chat plein écran façon WhatsApp (mobile) ──
+       L'en-tête (retour ← + interlocuteur + Voir le profil) est collé
+       en haut sous la barre système ; AUCUN espace blanc au-dessus.
+       La page elle-même ne défile jamais : seul le fil défile. */
+    body.chat-page { overflow: hidden; }
+    body.chat-page .main-content { height: 100dvh; overflow: hidden; }
+    body.chat-page .mobile-menu-btn { display: none !important; }
+    body.chat-page .triband { display: none; }
+    .chat-fullscreen {
+        height: 100dvh;
+        max-width: none;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .btn-retour-header {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px; height: 40px;
+        flex: 0 0 40px;
+        border-radius: 50%;
+        color: #FFFFFF;
+        font-size: 1.3rem;
+        font-weight: 800;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.16);
+    }
+    .btn-retour-header:hover { background: rgba(255, 255, 255, 0.28); color: #FFFFFF; }
+    .btn-retour-header, .btn-retour-header:hover { color: #FFFFFF !important; }
+    /* Saisie toujours visible : au-dessus du clavier et de la barre
+       système du téléphone (retour / accueil / historique) */
+    .chat-fullscreen .message-form {
+        padding-bottom: calc(.85rem + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-card);
+    }
+    @media (min-width: 761px) {
+        body.chat-page { overflow: auto; }
+        body.chat-page .main-content { height: auto; overflow: visible; }
+        .chat-fullscreen {
+            height: calc(100dvh - 64px) !important;
+            max-width: 900px;
+            margin: .75rem auto;
+            border: 1.5px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+    }
+
     .btn-retour-container {
         padding: 0.5rem 1.5rem 0 1.5rem;
     }
@@ -279,13 +329,10 @@
 {% endblock %} 
 
 {% block content %}
-<div class="btn-retour-container">
-    <a href="{{ url_for('messages.liste') }}" class="btn-retour">← Retour aux messages</a>
-</div>
+<div class="chat-wrapper chat-fullscreen" id="chat-container" data-conv-id="{{ conv.id }}" data-current-user-id="{{ current_user.id }}">
 
-<div class="chat-wrapper" id="chat-container" data-conv-id="{{ conv.id }}" data-current-user-id="{{ current_user.id }}">
-    
     <div class="chat-header">
+        <a href="{{ url_for('messages.liste') }}" class="btn-retour btn-retour-header" aria-label="Retour aux messages">←</a>
         {% if interlocuteur.photo_profil %}
             <img src="{{ photo_url(interlocuteur.photo_profil) }}" 
                  alt="Photo de {{ interlocuteur.prenom }}" 
@@ -376,6 +423,37 @@
             const removeFileBtn = document.getElementById('remove-file-btn');
 
             messagesList.scrollTop = messagesList.scrollHeight;
+
+            // 4. Hauteur visible réelle (clavier ouvert / barre système) :
+            //    le chat suit la zone visible pour garder la saisie accessible.
+            document.body.classList.add('chat-page');
+            function fitChatHeight() {
+                // Plein écran uniquement sur mobile/tablette : sur ordinateur,
+                // on laisse la hauteur CSS (calc + marges desktop) s'appliquer.
+                if (window.innerWidth > 760) {
+                    chatContainer.style.height = '';
+                    chatContainer.style.removeProperty('height');
+                    return;
+                }
+                const vv = window.visualViewport;
+                const h = vv ? vv.height : window.innerHeight;
+                chatContainer.style.height = h + 'px';
+                messagesList.scrollTop = messagesList.scrollHeight;
+            }
+            fitChatHeight();
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', fitChatHeight);
+            }
+            window.addEventListener('resize', fitChatHeight);
+            window.addEventListener('orientationchange', function () {
+                setTimeout(fitChatHeight, 250);
+            });
+            inputField.addEventListener('focus', function () {
+                setTimeout(function () {
+                    fitChatHeight();
+                    messagesList.scrollTop = messagesList.scrollHeight;
+                }, 300);
+            });
 
             // 1. Émojis
             const picker = document.createElement('emoji-picker');
