@@ -546,11 +546,19 @@ body { overflow-x:hidden; }
   .nav-item { min-height:48px; }
 }
 @media (max-width: 520px) {
-  .stat-grid { grid-template-columns:1fr; }
+  /* 2 colonnes compactes même sur petits téléphones (360px) :
+     avant, 1 colonne géante avec de grandes cartes vides. */
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.7rem !important; }
+  .stat-box { padding:.85rem !important; gap:.65rem !important; min-width:0; }
+  .stat-icon { width:40px !important; height:40px !important; font-size:1.15rem !important; flex-shrink:0; }
+  .stat-num { font-size:1.25rem !important; }
+  .stat-label { font-size:.72rem !important; }
   .page-title { font-size:1.05rem; }
   .sidebar-logo span { font-size:.92rem; }
   .sidebar-user .user-role { white-space:normal; }
   .form-actions .btn { width:100%; justify-content:center; }
+  .empty-state { padding:2rem 1rem !important; }
+  .empty-state .icon { font-size:2.2rem !important; }
 }
 
 /* Conversation mobile : chat plein écran utile, saisie toujours visible */
@@ -573,12 +581,32 @@ body { overflow-x:hidden; }
   .sidebar { width: min(84vw, 320px) !important; }
   .message-form input[type="text"] { min-width: 0; }
   .message-form button[type="submit"] { flex: 0 0 auto; }
+  /* Messagerie : cartes compactes, pas de géantes zones vides */
+  .conversations-container { padding: 1rem !important; gap: .8rem !important; }
+  .conversation-card { padding: .9rem 1rem !important; border-radius: 16px !important; }
+  .avatar-circle { width: 46px !important; height: 46px !important; margin-right: .8rem !important; font-size: .95rem !important; }
+  .user-name { font-size: 1rem !important; }
+  .msg-time, .conv-subtitle { font-size: .8rem !important; }
+  .chat-wrapper { height: calc(100dvh - 112px) !important; }
+  /* En-tête de page : le bouton d'action ne s'étire plus sur toute la largeur */
+  .page-header .btn { width: auto !important; }
 }
 @media (max-width: 520px) {
   .page-header .btn { width: auto; }
   .chat-wrapper { height: calc(100dvh - 104px) !important; }
   .message-form { flex-wrap: nowrap; }
   .message-form input[type="text"] { padding: .75rem .8rem !important; }
+  .conversation-card { padding: .8rem .9rem !important; }
+  .avatar-circle { width: 42px !important; height: 42px !important; }
+}
+
+/* Tablette (768px) : éviter le débordement de la dernière carte de stats */
+@media (min-width: 600px) and (max-width: 900px) {
+  .stat-grid { grid-template-columns: repeat(4, minmax(0,1fr)) !important; }
+  .stat-box { min-width: 0; padding: .9rem !important; gap: .6rem !important; }
+  .stat-icon { width: 40px !important; height: 40px !important; flex-shrink: 0; }
+  .stat-num { font-size: 1.25rem !important; }
+  .stat-label { font-size: .72rem !important; }
 }
 
 /* Sélecteur de photo de profil élégant (remplace le champ fichier natif moche) */
