@@ -41,8 +41,13 @@ def create_app():
     app.config["SECRET_KEY"]                     = os.getenv("SECRET_KEY", "dev-secret")
     database_url = os.getenv("DATABASE_URL") or os.getenv("DB_URL") or ""
     # Render/Neon fournissent souvent postgres:// ; SQLAlchemy exige postgresql://.
+    # On force explicitement le dialecte psycopg2 : psycopg v3 est incompatible
+    # avec eventlet.monkey_patch() sur le Python 3.11 de Render
+    # (TypeError: type 'Queue' is not subscriptable au démarrage).
     if database_url.startswith("postgres://"):
-        database_url = "postgresql://" + database_url[len("postgres://"):]
+        database_url = "postgresql+psycopg2://" + database_url[len("postgres://"):]
+    elif database_url.startswith("postgresql://"):
+        database_url = "postgresql+psycopg2://" + database_url[len("postgresql://"):]
     app.config["SQLALCHEMY_DATABASE_URI"]        = database_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
@@ -50,8 +55,10 @@ def create_app():
         "connect_args": {},
         "pool_pre_ping": True,
     }
-    if database_url.startswith(("postgresql://", "postgres://")):
-        app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {"prepare_threshold": None}
+    if database_url.startswith(("postgresql+psycopg2://", "postgresql://", "postgres://")):
+        # psycopg2 n'utilise pas de requêtes préparées côté serveur par défaut :
+        # aucun réglage spécial nécessaire pour le pooler Neon/PgBouncer.
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {}
 
     @app.get("/health")
     def health():
