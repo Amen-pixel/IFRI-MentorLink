@@ -1,7 +1,7 @@
 # 🎓 IFRI MentorLink 
 ## PWA et base PostgreSQL (Neon)
 
-- **Application installable (PWA)** sur téléphone et ordinateur (Chrome/Edge/Brave) : manifest, icônes générées depuis le logo, service worker prudent (jamais de cache sur les conversations/messages/API), bouton d’installation sur l’accueil/connexion et le menu connecté. Zoom utilisateur verrouillé façon application native.
+- **Application installable (PWA)** sur téléphone et ordinateur (Chrome/Edge/Brave) : manifest, icônes générées depuis le logo, service worker prudent (jamais de cache sur les conversations/messages/API), bouton « Installer IFRI MentorLink » bien visible uniquement sur la page d’accueil. Zoom utilisateur verrouillé façon application native.
 - **Base** : PostgreSQL externe via `DB_URL` ou `DATABASE_URL` (Neon recommandé, gratuit, `sync:false` dans `render.yaml`). Le code convertit automatiquement `postgres://` en `postgresql://` et désactive les requêtes préparées côté pooler si nécessaire.
 
 ## Connecter les étudiants. Partager les connaissances. Réussir ensemble.</strong>

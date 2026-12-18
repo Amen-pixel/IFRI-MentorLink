@@ -1,6 +1,6 @@
 {
   "name": "IFRI MentorLink",
-  "short_name": "MentorLink",
+  "short_name": "IFRI MentorLink",
   "description": "IFRI MentorLink — plateforme de mentorat étudiant : matching, offres, profil et messagerie.",
   "start_url": "/dashboard",
   "scope": "/",
