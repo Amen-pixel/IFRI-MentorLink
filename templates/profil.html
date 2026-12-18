@@ -27,9 +27,25 @@
         </div>
       </div>
 
-      <div class="form-group" style="margin-bottom:1.2rem;">
-        <label>Photo de profil</label>
-        <input type="file" name="photo_profil" accept="image/*" class="input-field">
+      <div class="form-group profile-photo-group" style="margin-bottom:1.2rem;">
+        <label for="photo_profil">Photo de profil</label>
+        <div class="profile-photo-picker">
+          <div class="profile-photo-preview" aria-hidden="true">
+            {% if current_user.photo_profil %}
+              <img id="profilePhotoPreview" src="{{ photo_url(current_user.photo_profil) }}" alt="">
+            {% else %}
+              <img id="profilePhotoPreview" src="{{ url_for('static', filename='img/logo.png') }}" data-default-logo="1" alt="">
+            {% endif %}
+          </div>
+          <div class="profile-photo-actions">
+            <label class="btn btn-primary profile-photo-btn" for="photo_profil">
+              <span aria-hidden="true">📷</span> Choisir une photo
+            </label>
+            <input id="photo_profil" type="file" name="photo_profil" accept="image/*" class="profile-photo-input">
+            <p class="profile-photo-name" id="profilePhotoName">Aucun nouveau fichier sélectionné</p>
+            <p class="profile-photo-help">PNG, JPG, GIF ou WebP — l’aperçu se met à jour avant l’enregistrement.</p>
+          </div>
+        </div>
       </div>
 
       <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">

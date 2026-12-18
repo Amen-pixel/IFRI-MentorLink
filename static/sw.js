@@ -3,7 +3,7 @@
      demandes POST, pages connectées ou données privées ;
    - seuls les fichiers statiques publics (CSS/JS/images/fonts) sont mis en cache ;
    - navigation publique hors ligne : réponse minimale plutôt qu'erreur brute. */
-var CACHE = 'mentorlink-pwa-v1';
+var CACHE = 'mentorlink-pwa-v2';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(self.skipWaiting());

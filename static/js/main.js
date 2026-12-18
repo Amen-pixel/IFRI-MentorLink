@@ -33,3 +33,24 @@ if (sidebar) {
   sync();
 })();
 
+
+// Aperçu instantané de la photo de profil avant envoi du formulaire
+(function () {
+  const input = document.getElementById('photo_profil');
+  const preview = document.getElementById('profilePhotoPreview');
+  const name = document.getElementById('profilePhotoName');
+  if (!input || !preview || !name) return;
+  let objectUrl = null;
+  input.addEventListener('change', function () {
+    const file = input.files && input.files[0];
+    if (!file) {
+      name.textContent = 'Aucun nouveau fichier sélectionné';
+      return;
+    }
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    preview.removeAttribute('data-default-logo');
+    preview.src = objectUrl;
+    name.textContent = file.name;
+  });
+})();

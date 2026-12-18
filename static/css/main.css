@@ -580,3 +580,71 @@ body { overflow-x:hidden; }
   .message-form { flex-wrap: nowrap; }
   .message-form input[type="text"] { padding: .75rem .8rem !important; }
 }
+
+/* Sélecteur de photo de profil élégant (remplace le champ fichier natif moche) */
+.profile-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--border-input);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--bg-card), var(--bg-card-flat));
+}
+.profile-photo-preview {
+  width: 84px; height: 84px; flex: 0 0 84px;
+  border-radius: 50%; overflow: hidden;
+  border: 3px solid var(--violet);
+  background: #fff;
+  display: grid; place-items: center;
+  box-shadow: var(--shadow);
+}
+.profile-photo-preview img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.profile-photo-preview img[data-default-logo="1"] { object-fit: contain; padding: 8px; }
+.profile-photo-actions { min-width: 0; display: flex; flex-direction: column; gap: .45rem; align-items: flex-start; }
+.profile-photo-btn { cursor: pointer; }
+.profile-photo-input {
+  position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+.profile-photo-name {
+  margin: 0; font-size: .85rem; font-weight: 700; color: var(--text-main);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.profile-photo-help { margin: 0; font-size: .78rem; color: var(--text-soft); line-height: 1.45; }
+@media (max-width: 560px) {
+  .profile-photo-picker { align-items: flex-start; }
+  .profile-photo-preview { width: 68px; height: 68px; flex-basis: 68px; }
+  .profile-photo-btn { width: 100%; justify-content: center; }
+}
+
+/* Nouveau logo : lisible sans écraser les en-têtes */
+.sidebar-logo img, .nav-logo img, .auth-logo img {
+  max-width: 180px; height: auto; object-fit: contain;
+}
+.sidebar-logo img { max-height: 54px; width: auto; }
+.nav-logo img { height: 44px; width: auto; }
+.auth-logo img { max-width: 240px; }
+
+/* Nouveau logo illustré : grand et net dans les en-têtes */
+.app-logo-img {
+  width: auto !important;
+  height: 52px !important;
+  max-width: 210px !important;
+  object-fit: contain;
+}
+.nav-logo .app-logo-img { height: 54px !important; }
+.sidebar-logo .app-logo-img { height: 54px !important; max-width: 190px !important; }
+.auth-logo .app-logo-img { height: auto !important; max-width: 260px !important; width: 100%; }
+@media (max-width: 420px) {
+  .nav-logo .app-logo-img { height: 42px !important; max-width: 150px !important; }
+  .sidebar-logo .app-logo-img { height: 46px !important; }
+}
+
+/* Correctifs captures logo/photo */
+.profile-photo-btn { color: #FFFFFF !important; }
+.profile-photo-btn:hover { color: #FFFFFF !important; }
+.sidebar-logo > span, .nav-logo > span { display: none !important; }
+.sidebar-logo { padding-left: .8rem; padding-right: .8rem; }
+.app-logo-img { max-width: 100% !important; }
