@@ -26,7 +26,7 @@ class UserCompetence(db.Model):
     id            = db.Column(db.Integer, primary_key=True)
     user_id       = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), nullable=False)
-    type          = db.Column(db.Enum("maitrise", "lacune"), nullable=False)
+    type          = db.Column(db.Enum("maitrise", "lacune", name="usercompetence_type"), nullable=False)
 
     __table_args__ = (
         db.UniqueConstraint("user_id", "competence_id", "type", name="uq_user_comp_type"),
@@ -43,8 +43,8 @@ class User(UserMixin, db.Model):
     telephone        = db.Column(db.String(20),  unique=True, nullable=False)
     mot_de_passe     = db.Column(db.String(255), nullable=False)
     photo_profil     = db.Column(db.String(500), default=None)
-    filiere          = db.Column(db.Enum("GL","IA","IM","SE_IoT","SI"), nullable=False)
-    niveau           = db.Column(db.Enum("L1","L2","L3","M1","M2"),   nullable=False)
+    filiere          = db.Column(db.Enum("GL","IA","IM","SE_IoT","SI", name="user_filiere"), nullable=False)
+    niveau           = db.Column(db.Enum("L1","L2","L3","M1","M2", name="user_niveau"),   nullable=False)
     bio              = db.Column(db.Text, default=None)
     date_inscription = db.Column(db.DateTime, default=heure_benin)
     actif            = db.Column(db.Boolean, default=True)
@@ -86,7 +86,7 @@ class Disponibilite(db.Model):
     id          = db.Column(db.Integer, primary_key=True)
     user_id     = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     jour        = db.Column(db.Enum("Lundi","Mardi","Mercredi","Jeudi",
-                                    "Vendredi","Samedi","Dimanche"), nullable=False)
+                                    "Vendredi","Samedi","Dimanche", name="disponibilite_jour"), nullable=False)
     heure_debut = db.Column(db.Time, nullable=False)
     heure_fin   = db.Column(db.Time, nullable=False)
 
@@ -96,9 +96,9 @@ class OffreMentorat(db.Model):
     __tablename__ = "offres_mentorat"
     id            = db.Column(db.Integer, primary_key=True)
     user_id       = db.Column(db.Integer, db.ForeignKey("users.id"),       nullable=False)
-    type_offre    = db.Column(db.Enum("offre","demande"),                   nullable=False)
+    type_offre    = db.Column(db.Enum("offre","demande", name="offrementorat_type_offre"),                   nullable=False)
     competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), nullable=False)
-    format        = db.Column(db.Enum("presentiel","en_ligne","les_deux"), default="les_deux")
+    format        = db.Column(db.Enum("presentiel","en_ligne","les_deux", name="offrementorat_format"), default="les_deux")
     description   = db.Column(db.Text, default=None)
     active        = db.Column(db.Boolean, default=True)
     date_creation = db.Column(db.DateTime, default=heure_benin)
@@ -113,7 +113,7 @@ class Match(db.Model):
     mentor_id   = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     mentore_id  = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     score       = db.Column(db.Numeric(5, 2), nullable=False)
-    statut      = db.Column(db.Enum("propose","accepte","refuse","termine"), default="propose")
+    statut      = db.Column(db.Enum("propose","accepte","refuse","termine", name="match_statut"), default="propose")
     date_match  = db.Column(db.DateTime, default=heure_benin)
 
     mentor  = db.relationship("User", foreign_keys=[mentor_id],  backref="comme_mentor")

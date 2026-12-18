@@ -30,7 +30,7 @@
   </form>
 
   {% if offres %}
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:1rem;">
       {% for offre in offres %}
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">

@@ -2,7 +2,14 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="theme-color" content="#34136D"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="MentorLink"/>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}"/>
   <title>{% block title %}IFRI MentorLink{% endblock %}</title>
 
   <link rel="icon" href="{{ url_for('static', filename='img/logo.png') }}">
@@ -116,6 +123,10 @@
         </div>
       </div>
 
+      <div class="install-wrap" style="justify-content:flex-start;margin:.25rem 0 .75rem">
+        <button type="button" class="btn btn-ghost btn-sm" data-install-btn hidden>↓ Installer MentorLink</button>
+        <p class="install-ios-hint" data-ios-install-hint hidden style="color:rgba(255,255,255,.9);text-align:left">iPhone/iPad : Partager → « Sur l’écran d’accueil »</p>
+      </div>
       <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm" style="width: 100%; margin-top: 0.75rem; justify-content: center;">
         🚪 Déconnexion
       </a>
@@ -125,6 +136,7 @@
 
   <!-- CONTENU PRINCIPAL -->
   <div class="main-content">
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Ouvrir le menu" aria-expanded="false" style="display:none">☰</button>
     <div class="triband"></div>
 
     <!-- FLASH MESSAGES -->
@@ -152,6 +164,7 @@
 <!-- SCRIPTS -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
 
 <script>
   function openImageModal(src, event) {

@@ -475,3 +475,108 @@ textarea.input-field { resize: vertical; min-height: 100px; }
   .main-content { margin-left: 0; }
   .page-body { padding: 1rem; }
 }
+
+/* ============================================================
+   PWA / application native : aucun zoom utilisateur.
+   pan-x/pan-y autorise les défilements, interdit le pincement.
+   ============================================================ */
+html {
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+body { overscroll-behavior-y: none; }
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* Bouton d'installation PWA */
+.install-wrap { display:flex; justify-content:center; margin-top:1rem; }
+.btn-install-hero {
+  background:#FFFFFF; color:#34136D; border:2px solid #FFFFFF;
+  box-shadow:0 14px 34px rgba(0,0,0,.35);
+}
+.btn-install-hero:hover { background:var(--cyan); color:var(--text-main); }
+.install-ios-hint { font-size:.82rem; color:var(--text-soft); text-align:center; margin-top:.75rem; }
+.install-ios-hint-hero { color:rgba(255,255,255,.9); max-width:540px; }
+.install-ios-hint-hero strong { color:#fff; }
+
+/* ============================================================
+   RESPONSIVE complète — mobile, tablette
+   ============================================================ */
+img, video { max-width:100%; height:auto; }
+body { overflow-x:hidden; }
+.main-content { min-width:0; }
+.page-body, .page-header { max-width:100%; }
+.page-header { gap:1rem; flex-wrap:wrap; }
+.flashes { max-width:100%; }
+
+/* Grilles inline des pages existantes : repli fluide sur mobile */
+@media (max-width: 900px) {
+  .page-body > div[style*="grid-template-columns:1fr 1fr"],
+  .responsive-two-col {
+    grid-template-columns:1fr !important;
+  }
+}
+@media (max-width: 760px) {
+  .page-header { padding:1rem; }
+  .page-body { padding:1rem; }
+  .page-title { font-size:1.15rem; }
+  .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .stat-box { padding:1rem; }
+  .stat-num { font-size:1.3rem; }
+  .card, .card-flat { padding:1rem; }
+  .sidebar {
+    width:min(84vw,320px);
+    transform:translateX(-105%);
+    transition:transform .3s ease;
+    box-shadow:8px 0 28px rgba(0,0,0,.25);
+  }
+  .sidebar.open { transform:translateX(0); }
+  .main-content { margin-left:0; width:100%; }
+  .mobile-menu-btn {
+    display:inline-flex !important;
+    align-items:center; justify-content:center;
+    width:44px; height:44px; flex:0 0 44px;
+    border-radius:12px; border:1.5px solid var(--border-color);
+    background:var(--bg-card); color:var(--text-main); font-size:1.25rem; cursor:pointer;
+  }
+  .flashes { padding-left:1rem !important; padding-right:1rem !important; }
+  .input-field { font-size:16px; }
+  .btn { min-height:44px; }
+  .nav-item { min-height:48px; }
+}
+@media (max-width: 520px) {
+  .stat-grid { grid-template-columns:1fr; }
+  .page-title { font-size:1.05rem; }
+  .sidebar-logo span { font-size:.92rem; }
+  .sidebar-user .user-role { white-space:normal; }
+  .form-actions .btn { width:100%; justify-content:center; }
+}
+
+/* Conversation mobile : chat plein écran utile, saisie toujours visible */
+@media (max-width: 760px) {
+  .chat-wrapper { height: calc(100dvh - 112px) !important; max-width:100% !important; border-radius:12px !important; }
+  .messages-list { padding:1rem !important; }
+  .message-content { max-width:82% !important; padding:.7rem .85rem !important; }
+  .message-form { padding:.7rem !important; gap:.4rem !important; }
+  .message-form button[type="submit"] { padding:.75rem 1rem !important; }
+  .chat-header { padding:.85rem 1rem !important; gap:.6rem !important; }
+  .btn-profil { padding:.45rem .7rem !important; font-size:.78rem !important; }
+  emoji-picker { left:.5rem !important; right:.5rem !important; width:auto !important; max-width:calc(100vw - 1rem); }
+}
+
+/* Correctifs constatés en captures 390px */
+@media (max-width: 900px) {
+  .responsive-two-col { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 760px) {
+  .sidebar { width: min(84vw, 320px) !important; }
+  .message-form input[type="text"] { min-width: 0; }
+  .message-form button[type="submit"] { flex: 0 0 auto; }
+}
+@media (max-width: 520px) {
+  .page-header .btn { width: auto; }
+  .chat-wrapper { height: calc(100dvh - 104px) !important; }
+  .message-form { flex-wrap: nowrap; }
+  .message-form input[type="text"] { padding: .75rem .8rem !important; }
+}

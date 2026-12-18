@@ -9,3 +9,4 @@ cryptography
 eventlet==0.36.1
 gunicorn==21.2.0
 cloudinary
+psycopg[binary]

@@ -2,11 +2,9 @@
 IFRI_MentorLink — Application principale Flask
 """
 import os
-import pymysql
-pymysql.install_as_MySQLdb()
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, jsonify, make_response, request
 from extensions import socketio, bcrypt
 
 load_dotenv()
@@ -41,8 +39,34 @@ def ajouter_colonnes_manquantes(db):
 def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"]                     = os.getenv("SECRET_KEY", "dev-secret")
-    app.config["SQLALCHEMY_DATABASE_URI"]        = os.getenv("DATABASE_URL")
+    database_url = os.getenv("DATABASE_URL") or os.getenv("DB_URL") or ""
+    # Render/Neon fournissent souvent postgres:// ; SQLAlchemy exige postgresql://.
+    if database_url.startswith("postgres://"):
+        database_url = "postgresql://" + database_url[len("postgres://"):]
+    app.config["SQLALCHEMY_DATABASE_URI"]        = database_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        # Évite les requêtes préparées problématiques avec les poolers PostgreSQL.
+        "connect_args": {},
+        "pool_pre_ping": True,
+    }
+    if database_url.startswith(("postgresql://", "postgres://")):
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {"prepare_threshold": None}
+
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok", "service": "ifri-mentorlink"})
+
+    @app.after_request
+    def pwa_cache_headers(response):
+        # Le service worker et le manifest ne doivent pas rester en cache navigateur.
+        path = request.path or ""
+        if path.endswith("/sw.js") or path == "/sw.js":
+            response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+            response.headers["Service-Worker-Allowed"] = "/"
+        if path.endswith("manifest.webmanifest"):
+            response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
 
     from models import db, login_manager
     db.init_app(app)
