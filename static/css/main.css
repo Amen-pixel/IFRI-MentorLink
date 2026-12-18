@@ -648,3 +648,30 @@ body { overflow-x:hidden; }
 .sidebar-logo > span, .nav-logo > span { display: none !important; }
 .sidebar-logo { padding-left: .8rem; padding-right: .8rem; }
 .app-logo-img { max-width: 100% !important; }
+
+/* Nouveau logo illustré : seul, centré, sans chevauchement avec l'ancien texte.
+   Les anciens <span> IFRI/MentorLink ont été retirés des templates ;
+   ce garde-fou empêche toute réapparition en superposition. */
+.nav-logo, .sidebar-logo { min-width: 0; overflow: hidden; }
+.nav-logo .app-logo-img { height: 56px !important; max-width: min(230px, 52vw) !important; }
+.sidebar-logo .app-logo-img { height: auto !important; width: 100% !important; max-width: 208px !important; }
+.auth-logo {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.auth-logo .app-logo-img {
+  display: block;
+  width: min(300px, 100%) !important;
+  height: auto !important;
+  max-width: 300px !important;
+  margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .nav-logo .app-logo-img { height: 48px !important; max-width: 180px !important; }
+  .auth-logo .app-logo-img { width: min(270px, 92%) !important; max-width: 270px !important; }
+}
