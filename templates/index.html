@@ -258,20 +258,25 @@
       .stat-num-hero { font-size: 1.65rem; }
       .stat-lbl { font-size: .78rem; }
     }
-    /* Petit téléphone (≤430px) : sections compactes, aucun vide géant */
+    /* Petit téléphone (≤430px) : sections compactes, aucun vide géant, aucun cadre qui dépasse */
     @media (max-width: 430px) {
-      .hero { min-height: 0; padding: 84px 5% 36px; }
-      .hero-title { font-size: clamp(1.7rem, 8.5vw, 2.1rem); line-height: 1.12; }
-      .hero-sub { font-size: .98rem; margin-bottom: 1.25rem; }
-      .how-section, .features-section { padding: 2.25rem 5%; }
-      .section-header { margin-bottom: 1.5rem; }
-      .section-title { font-size: 1.45rem; }
-      .steps, .features-grid { gap: 1rem; }
-      .step, .feature-card { padding: 1.15rem 1rem; }
-      .stats-section { padding: 1.5rem 5%; }
-      .stats-inner { width: 100%; max-width: 100%; box-sizing: border-box; grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: .75rem !important; }
+      .hero { min-height: 0; padding: 84px 5% 36px; overflow: hidden; }
+      .hero-title { font-size: clamp(1.65rem, 8.2vw, 2rem); line-height: 1.12; }
+      .hero-sub { font-size: .96rem; margin-bottom: 1.15rem; }
+      .how-section, .features-section { padding: 2rem 5%; }
+      .section-header { margin-bottom: 1.25rem; }
+      .section-title { font-size: 1.4rem; }
+      .steps, .features-grid { gap: .9rem; width: 100%; max-width: 100%; box-sizing: border-box; }
+      .step, .feature-card { padding: 1.05rem .95rem; min-width: 0; }
+      .stats-section { padding: 1.35rem 5%; overflow: hidden; }
+      .stats-inner { width: 100%; max-width: 100%; box-sizing: border-box; grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: .65rem !important; }
       .stats-inner > div { min-width: 0; }
-      .cta-banner { margin: 2rem 5%; padding: 2rem 6%; }
+      .cta-banner { margin: 1.75rem 5%; padding: 1.75rem 6%; }
+      .fade-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+    }
+    @media (max-width: 340px) {
+      .stats-inner { grid-template-columns: 1fr !important; }
+      .hero-title { font-size: 1.55rem; }
     }
   </style>
 </head>
