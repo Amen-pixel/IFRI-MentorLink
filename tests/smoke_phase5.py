@@ -144,6 +144,24 @@ verifie("bulle WhatsApp présente (doc-joint)", b"doc-joint" in r.data and b"suj
 verifie("ancien fichier : carte indisponible, pas de lien mort",
         b"Document indisponible" in r.data)
 
+# Accusés façon WhatsApp : ✓ envoyé → ✓✓ reçu → ✓✓ bleu lu
+with app.app_context():
+    from models import db as _db2, Message as _M2
+    m_envoye = (_M2.query.filter_by(expediteur_id=uid).order_by(_M2.id.desc()).first())
+    verifie("message envoyé : delivered=False par défaut", m_envoye is not None and not m_envoye.delivered and not m_envoye.lu)
+r = client.get(f"/conversation/{autre_id}")
+verifie("accusé envoyé : un seul trait", b"tick-simple" in r.data)
+with app.app_context():
+    from models import db as _db3, Message as _M3
+    mm = _M3.query.filter_by(expediteur_id=uid).order_by(_M3.id.desc()).first()
+    mm.delivered = True; _db3.session.commit()
+r = client.get(f"/conversation/{autre_id}")
+verifie("accusé reçu : deux traits", b"tick-double" in r.data)
+with app.app_context():
+    mm.lu = True; _db3.session.commit()
+r = client.get(f"/conversation/{autre_id}")
+verifie("accusé lu : deux traits bleus", b"tick-lu" in r.data and b"ticks-lus" in r.data)
+
 with app.app_context():
     from models import RessourceUE as _R2
     perdu = _R2.query.filter_by(titre="Ancien sujet perdu").first()

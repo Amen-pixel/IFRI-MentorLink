@@ -72,6 +72,7 @@ Publication d'offres de mentorat ou de demandes d'aide par compétence, au forma
 ### 💬 Messagerie temps réel façon WhatsApp
 - Conversation **plein écran** (mobile bord-à-bord, saisie collée en bas ; sur PC, toute la largeur disponible), en-tête fixe avec « Voir le profil », seul le fil défile — aucun saut de page, même clavier ouvert.
 - **Documents joints affichés en cartes** : icône colorée selon le type (📕 PDF, 🖼️ image…), nom du fichier, et pastille de téléchargement ; les images s'affichent en vignette cliquable plein écran.
+- **Accusés de réception façon WhatsApp** sur tes messages envoyés : ✓ envoyé, ✓✓ reçu (destinataire en ligne), **✓✓ bleus lus** — mis à jour en temps réel dans la conversation ouverte.
 - Badge « non lu », aperçus en temps réel dans la liste, sélecteur d'émojis, pièces jointes (PDF, images, Word, ZIP… ≤ 25 Mo). Seuls les deux participants peuvent rejoindre une conversation.
 
 ### 📚 Banque de ressources UE (modérée)

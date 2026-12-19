@@ -266,6 +266,15 @@
         opacity: 0.8;
     }
 
+    /* ── Accusés de réception façon WhatsApp (messages envoyés uniquement) ──
+       ✓ envoyé · ✓✓ reçu (destinataire en ligne) · ✓✓ bleu lu */
+    .msg-status {
+        display: inline-flex; align-items: center; vertical-align: -2px;
+        margin-left: .35rem; color: rgba(255, 255, 255, .75);
+    }
+    .msg-status.ticks-lus { color: #53BDEB; }
+    .msg-status svg { display: block; }
+
     /* ── Document joint façon WhatsApp ──
        Carte dans la bulle : grande icône colorée selon le type, nom du
        fichier, type en sous-titre, pastille de téléchargement à droite.
@@ -484,7 +493,7 @@
                             </div>
                         {% endif %}
                     {% endif %}
-                    <span class="time">{{ msg.date_envoi.strftime('%H:%M') }}</span>
+                    <span class="time">{{ msg.date_envoi.strftime('%H:%M') }}{% if msg.expediteur_id == current_user.id %}{% if msg.lu %}<span class="msg-status ticks-lus tick-lu"><svg viewBox="0 0 22 12" width="21" height="12" aria-hidden="true"><polyline points="1,7 5,11 13,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="8,7 12,11 20,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% elif msg.delivered %}<span class="msg-status tick-double"><svg viewBox="0 0 22 12" width="21" height="12" aria-hidden="true"><polyline points="1,7 5,11 13,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="8,7 12,11 20,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% else %}<span class="msg-status tick-simple"><svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><polyline points="1,7 5,11 15,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}{% endif %}</span>
                 </div>
             </div>
         {% endfor %}
@@ -651,6 +660,26 @@
                 </a>`;
             }
 
+            // Accusés façon WhatsApp : ✓ envoyé · ✓✓ reçu · ✓✓ bleu lu
+            function ticksSVG(double) {
+                return double
+                    ? '<svg viewBox="0 0 22 12" width="21" height="12" aria-hidden="true"><polyline points="1,7 5,11 13,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="8,7 12,11 20,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+                    : '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><polyline points="1,7 5,11 15,1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            }
+            function statutHTML(data) {
+                const lu = !!data.lu, livre = !!data.delivered;
+                return `<span class="msg-status${lu ? ' ticks-lus tick-lu' : livre ? ' tick-double' : ' tick-simple'}">${ticksSVG(lu || livre)}</span>`;
+            }
+            function majStatuts(classeBlue) {
+                document.querySelectorAll('.message-item.sent .msg-status').forEach(el => {
+                    if (el.classList.contains('ticks-lus')) return; // déjà bleu : on n'y touche plus
+                    el.querySelector('svg')?.remove();
+                    el.insertAdjacentHTML('afterbegin', ticksSVG(true));
+                    el.classList.remove('tick-simple'); el.classList.add('tick-double');
+                    if (classeBlue) el.classList.add('ticks-lus', 'tick-lu');
+                });
+            }
+
             // 3. Socket.IO & Envoi du message
             socket.emit('rejoindre', { 'conv_id': convId });
 
@@ -726,11 +755,25 @@
                     <div class="message-content">
                         ${textHTML}
                         ${fileHTML}
-                        <span class="time">${data.date_envoi}</span>
+                        <span class="time">${data.date_envoi}${isMe ? statutHTML(data) : ''}</span>
                     </div>
                 `;
                 messagesList.appendChild(newMessageElement);
                 messagesList.scrollTop = messagesList.scrollHeight;
+                // Je regarde la conversation : accusé de lecture immédiat (traits bleus)
+                if (!isMe && document.visibilityState === 'visible') {
+                    socket.emit('message_vu', { 'conv_id': convId });
+                }
+            });
+
+            // Le destinataire est en ligne : ✓ devient ✓✓ sur mes messages
+            socket.on('messages_livres', (data) => {
+                if (String(data.conv_id) === String(convId)) majStatuts(false);
+            });
+
+            // Le destinataire a lu : ✓✓ passe au bleu WhatsApp
+            socket.on('messages_lus', (data) => {
+                if (String(data.conv_id) === String(convId)) majStatuts(true);
             });
         }
     });

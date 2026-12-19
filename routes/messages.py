@@ -107,8 +107,14 @@ def ouvrir_conversation(user_id=None):
     interlocuteur = db.get_or_404(User, user_id)
     conv = get_or_create_conversation(current_user.id, interlocuteur.id)
 
-    Message.query.filter_by(conversation_id=conv.id, lu=False, expediteur_id=interlocuteur.id).update({"lu": True})
+    nb_lus = Message.query.filter_by(conversation_id=conv.id, lu=False, expediteur_id=interlocuteur.id).update(
+        {"lu": True, "delivered": True}, synchronize_session=False)
     db.session.commit()
+    if nb_lus:
+        # Accusés WhatsApp : traits bleus chez l'expéditeur en ligne
+        socketio.emit("messages_lus",
+                      {"conv_id": conv.id, "par_user_id": current_user.id},
+                      to=f"user_{interlocuteur.id}")
 
     historique = conv.messages.order_by(Message.date_envoi.asc()).all()
 
@@ -152,6 +158,34 @@ def upload_fichier():
 
 
 # ── Événements SocketIO ───────────────────────────────────────
+# Présence en mémoire (1 worker) pour les accusés façon WhatsApp :
+#   ✓       envoyé (persisté sur le serveur)
+#   ✓✓      reçu : le destinataire est connecté (socket actif)
+#   ✓✓ bleu lu : le destinataire a ouvert la conversation (Message.lu)
+_EN_LIGNE = {}
+
+
+def _est_en_ligne(user_id):
+    return bool(_EN_LIGNE.get(user_id))
+
+
+def _marquer_livres(conv_id, lecteur_id):
+    """Passe delivered=True pour les messages de l'autre, non encore reçus."""
+    n = (Message.query
+         .filter_by(conversation_id=conv_id, delivered=False)
+         .filter(Message.expediteur_id != lecteur_id)
+         .update({"delivered": True}, synchronize_session=False))
+    if n:
+        db.session.commit()
+    return n or 0
+
+
+def _notifier_statut(conv, evenement, par_user_id):
+    autre = conv.user2_id if conv.user1_id == par_user_id else conv.user1_id
+    socketio.emit(evenement,
+                  {"conv_id": conv.id, "par_user_id": par_user_id},
+                  to=f"user_{autre}")
+
 
 @socketio.on("connect")
 def on_connect():
@@ -159,6 +193,27 @@ def on_connect():
     if current_user.is_authenticated:
         user_room = f"user_{current_user.id}"
         join_room(user_room)
+        _EN_LIGNE.setdefault(current_user.id, set()).add(request.sid)
+        # À l'arrivée, ses messages en attente lui sont « livrés » (2e trait)
+        try:
+            convs = Conversation.query.filter(
+                (Conversation.user1_id == current_user.id)
+                | (Conversation.user2_id == current_user.id)).all()
+            for conv in convs:
+                if _marquer_livres(conv.id, current_user.id):
+                    _notifier_statut(conv, "messages_livres", current_user.id)
+        except Exception as e:
+            db.session.rollback()
+            print("[accuses] livraison à la connexion ignorée :", e)
+
+
+@socketio.on("disconnect")
+def on_disconnect():
+    sid = getattr(request, "sid", None)
+    for uid in list(_EN_LIGNE):
+        _EN_LIGNE[uid].discard(sid)
+        if not _EN_LIGNE[uid]:
+            del _EN_LIGNE[uid]
 
 
 @socketio.on("rejoindre")
@@ -174,6 +229,30 @@ def on_rejoindre(data):
     if conv is None or current_user.id not in (conv.user1_id, conv.user2_id):
         return
     join_room(room_id(conv.id))
+    # Il est dans la conversation : les messages reçus sont livrés (✓✓)
+    if _marquer_livres(conv.id, current_user.id):
+        _notifier_statut(conv, "messages_livres", current_user.id)
+
+
+@socketio.on("message_vu")
+def on_message_vu(data):
+    """Le destinataire regarde la conversation ouverte : ses messages
+    reçus passent en « lu » (traits bleus chez l'expéditeur, en direct)."""
+    if not current_user.is_authenticated:
+        return
+    try:
+        conv = db.session.get(Conversation, int(data["conv_id"]))
+    except Exception:
+        return
+    if conv is None or current_user.id not in (conv.user1_id, conv.user2_id):
+        return
+    n = (Message.query
+         .filter_by(conversation_id=conv.id, lu=False)
+         .filter(Message.expediteur_id != current_user.id)
+         .update({"lu": True, "delivered": True}, synchronize_session=False))
+    if n:
+        db.session.commit()
+        _notifier_statut(conv, "messages_lus", current_user.id)
 
 
 @socketio.on("envoyer_message")
@@ -193,12 +272,16 @@ def on_message(data):
             return
 
         maintenant = heure_benin()
+        autre_id = conv.user2_id if conv.user1_id == current_user.id else conv.user1_id
+        # Reçu (✓✓) si le destinataire est en ligne dès l'envoi
+        livre = _est_en_ligne(autre_id)
 
         msg = Message(
             conversation_id=conv.id,
             expediteur_id=current_user.id,
             contenu=contenu,
             fichier_url=fichier_url,
+            delivered=livre,
             date_envoi=maintenant
         )
         db.session.add(msg)
@@ -210,6 +293,8 @@ def on_message(data):
             "contenu":       msg.contenu,
             "fichier_url":   msg.fichier_url,
             "expediteur_id": msg.expediteur_id,
+            "delivered":     bool(livre),
+            "lu":            False,
             "prenom":        current_user.prenom,
             "nom":           current_user.nom,
             "date_envoi":    msg.date_envoi.strftime("%H:%M"),

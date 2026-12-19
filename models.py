@@ -205,6 +205,9 @@ class Message(db.Model):
     contenu         = db.Column(db.Text, nullable=True)
     fichier_url     = db.Column(db.String(500), nullable=True, default=None)
     lu              = db.Column(db.Boolean, default=False)
+    # Phase 5+ : accusés façon WhatsApp — delivered = reçu par le destinataire
+    # connecté (2e trait), lu = ouvert par le destinataire (traits bleus)
+    delivered       = db.Column(db.Boolean, default=False)
     date_envoi      = db.Column(db.DateTime, default=heure_benin)
 
     expediteur = db.relationship("User", foreign_keys=[expediteur_id])
