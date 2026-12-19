@@ -86,8 +86,9 @@ def create_app():
     bcrypt.init_app(app)
     socketio.init_app(app, cors_allowed_origins="*")
 
-    from storage import photo_url
+    from storage import photo_url, url_livraison
     app.jinja_env.globals["photo_url"] = photo_url
+    app.jinja_env.globals["url_livraison"] = url_livraison
 
     def _fichier_local_existe(url):
         """True si le lien pointe vers un fichier encore présent.

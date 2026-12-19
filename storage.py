@@ -14,6 +14,9 @@ Phase 5 — ordre de repli, sans jamais casser l'application :
 """
 import io
 import os
+import re
+import urllib.error
+import urllib.request
 
 from flask import current_app, url_for
 
@@ -70,6 +73,75 @@ def _cloudinary_configure():
     )
 
 
+def _url_ok(url, timeout=12):
+    """Vérifie qu'une URL de livraison répond réellement (HTTP 200).
+    Indispensable : Cloudinary accepte l'upload des PDF/ZIP mais refuse
+    ensuite la livraison (401 « deny or ACL failure », types restreints
+    par défaut). Sans ce contrôle, on stockerait un lien mort."""
+    if not url:
+        return False
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"Range": "bytes=0-2047", "User-Agent": "IFRI-MentorLink/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp.read(4096)
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def _url_signee(public_id, rtype, ext, version=None):
+    """URL signée Cloudinary (contourne les restrictions ACL/livraison)."""
+    from cloudinary.utils import cloudinary_url
+
+    kwargs = {
+        "resource_type": rtype,
+        "secure": True,
+        "sign_url": True,  # paramètre du SDK (pas « signed »)
+    }
+    if ext:
+        kwargs["format"] = ext
+    if version:
+        kwargs["version"] = version
+    sortie = cloudinary_url(public_id, **kwargs)
+    return sortie[0] if isinstance(sortie, tuple) else sortie
+
+
+_CLOUDINARY_RE = re.compile(
+    r"^(https://res\.cloudinary\.com/[^/]+/(?:image|raw|video)/upload/)"
+    r"(?:s--[^/]+/)?(?:v(\d+)/)?(.+)$"
+)
+
+
+def url_livraison(url):
+    """URL de téléchargement effective pour un fichier Cloudinary.
+
+    Pour les PDF/ZIP dont la livraison directe est refusée (401), on
+    régénère une URL signée à la volée — cela répare aussi les anciens
+    fichiers déjà stockés avec une URL classique bloquée. Les autres
+    URLs sont inchangées. Le secret reste côté serveur (variable
+    d'environnement), jamais exposé dans les pages.
+    """
+    if not url or "res.cloudinary.com" not in url or "s--" in url:
+        return url
+    m = _CLOUDINARY_RE.match(url.split("?")[0])
+    if not m:
+        return url
+    reste = m.group(3)
+    if "." not in reste:
+        return url
+    public_id, ext = reste.rsplit(".", 1)
+    if ext.lower() not in ("pdf", "zip"):
+        return url
+    rtype = "raw" if "/raw/" in url else "image"
+    try:
+        return _url_signee(public_id, rtype, ext.lower(), m.group(2)) or url
+    except Exception:
+        return url
+
+
 def _envoyer_cloudinary(contenu, nom_public, dossier="mentorlink", ext=""):
     import cloudinary
     import cloudinary.uploader
@@ -98,7 +170,23 @@ def _envoyer_cloudinary(contenu, nom_public, dossier="mentorlink", ext=""):
         # indispensable pour que le navigateur ouvre/télécharge au bon format.
         kwargs["format"] = ext
     resultat = cloudinary.uploader.upload(io.BytesIO(contenu), **kwargs)
-    return resultat["secure_url"]
+    url = resultat["secure_url"]
+    if _url_ok(url):
+        return url
+    # Livraison refusée (401 PDF/ZIP par défaut) : on tente l'URL signée.
+    try:
+        signee = _url_signee(
+            resultat.get("public_id"), rtype, ext, resultat.get("version")
+        )
+        if signee and _url_ok(signee):
+            return signee
+    except Exception as e:
+        print("[storage] URL signée impossible :", e)
+    raise RuntimeError(
+        "Cloudinary refuse la livraison de ce fichier "
+        f"(type {ext or 'inconnu'}). Active « PDF and ZIP delivery » "
+        "dans Cloudinary → Settings → Security, ou configure R2."
+    )
 
 
 def _envoyer_local(contenu, sous_dossier, nom_fichier):

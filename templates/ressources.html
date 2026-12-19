@@ -51,7 +51,16 @@
         <div style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem;">
           Par {{ r.auteur.prenom }} {{ r.auteur.nom }}{% if r.auteur.mentor_certifie %} · 🎓 Certifié{% endif %} · {{ r.telechargements or 0 }} téléchargement(s)
         </div>
+        {% if fichier_local_existe(r.fichier_url) %}
         <a class="btn btn-primary btn-sm" style="margin-top:.7rem;" href="{{ url_for('ressources.telecharger', rid=r.id) }}">⬇ Télécharger</a>
+        {% else %}
+        <span class="tag tag-red" style="margin-top:.7rem;display:inline-block;" title="Fichier perdu lors d'un redéploiement du serveur — il faut le renvoyer">⚠️ Fichier indisponible</span>
+        {% endif %}
+        {% if current_user.is_admin or current_user.is_moderator or r.user_id == current_user.id %}
+        <form method="POST" action="{{ url_for('ressources.supprimer', rid=r.id) }}" style="display:inline;margin-left:.4rem;" onsubmit="return confirm('Supprimer cette ressource ?');">
+          <button class="btn btn-danger btn-sm" style="margin-top:.7rem;" type="submit">🗑 Supprimer</button>
+        </form>
+        {% endif %}
       </div>
       {% endfor %}
     </div>

@@ -8,7 +8,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import db, RessourceUE, notifier
-from storage import envoyer_fichier, TAILLE_MAX
+from storage import envoyer_fichier, TAILLE_MAX, url_livraison
 
 ressources_bp = Blueprint("ressources", __name__)
 
@@ -140,7 +140,25 @@ def telecharger(rid):
             return redirect(url_for("ressources.liste"))
     r.telechargements = (r.telechargements or 0) + 1
     db.session.commit()
-    return redirect(url)
+    # PDF/ZIP Cloudinary : URL signée si la livraison directe est refusée
+    return redirect(url_livraison(url))
+
+
+@ressources_bp.route("/ressources/<int:rid>/supprimer", methods=["POST"])
+@login_required
+def supprimer(rid):
+    """Supprime une ressource (auteur, modérateur ou admin).
+    Sert notamment à retirer les anciennes ressources dont le fichier
+    local a été perdu au redéploiement du serveur."""
+    r = db.get_or_404(RessourceUE, rid)
+    if not (current_user.is_admin or current_user.is_moderator or r.user_id == current_user.id):
+        flash("Action non autorisée.", "danger")
+        return redirect(url_for("ressources.liste"))
+    titre = r.titre
+    db.session.delete(r)
+    db.session.commit()
+    flash(f"Ressource « {titre} » supprimée.", "info")
+    return redirect(url_for("ressources.liste"))
 
 
 @ressources_bp.route("/ressources/moderation")

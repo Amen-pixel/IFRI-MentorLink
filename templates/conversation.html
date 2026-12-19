@@ -460,7 +460,7 @@
                             {% if est_image %}
                             <img class="doc-image" src="{{ msg.fichier_url }}" alt="Image jointe" onclick="openImageModal(this.src, event)">
                             {% endif %}
-                            <a class="doc-joint" href="{{ msg.fichier_url }}" target="_blank" rel="noopener" title="Ouvrir / télécharger">
+                            <a class="doc-joint" href="{{ url_livraison(msg.fichier_url) }}" target="_blank" rel="noopener" title="Ouvrir / télécharger">
                                 <span class="doc-icone" style="background:{{ dic.fond }}">{{ dic.icone }}</span>
                                 <span class="doc-infos">
                                     <span class="doc-nom">{{ nom_doc }}</span>

@@ -13,7 +13,7 @@
       {% if r.description %}<p style="font-size:.88rem;margin-top:.4rem;">{{ r.description }}</p>{% endif %}
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;">
         {% if fichier_local_existe(r.fichier_url) %}
-        <a class="btn btn-ghost btn-sm" href="{{ r.fichier_url }}" target="_blank">👁 Voir le fichier</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_livraison(r.fichier_url) }}" target="_blank">👁 Voir le fichier</a>
         {% else %}
         <span class="btn btn-ghost btn-sm" title="Ancien fichier local perdu au redéploiement du serveur">⚠️ Fichier indisponible</span>
         {% endif %}
