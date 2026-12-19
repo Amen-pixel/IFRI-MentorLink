@@ -143,6 +143,28 @@
   background: var(--input-bg, var(--bg-card));
   color: var(--text-main);
 }
+/* Sidebar équilibrée en sombre : une seule teinte ardoise, pastilles
+   sombres homogènes, onglet actif émeraude doux (plus de mélange violet). */
+[data-theme="dark"] .sidebar {
+  background: linear-gradient(180deg, #0C0E12 0%, #141820 55%, #111827 100%) !important;
+  border-right: 1px solid var(--border-color) !important;
+}
+[data-theme="dark"] .sidebar .nav-icon,
+[data-theme="dark"] .sidebar .nav-emoji {
+  background: #1E293B !important;
+  border: 1px solid var(--border-color);
+}
+[data-theme="dark"] .nav-item { color: var(--text-main) !important; }
+[data-theme="dark"] .nav-item:hover { background: rgba(16, 185, 129, 0.14) !important; }
+[data-theme="dark"] .nav-item.active {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #34D399 !important;
+  box-shadow: inset 3px 0 0 #10B981 !important;
+}
+[data-theme="dark"] .sidebar .avatar-blue {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #34D399 !important;
+}
 [data-theme="dark"] .sidebar {
   background: linear-gradient(180deg, #1E1B4B 0%, #312E81 55%, #4C1D95 100%);
   border-right-color: var(--cyan-edge);

@@ -189,6 +189,31 @@ def create_app():
                 db.session.commit()
                 print(f"[bootstrap] administrateur activé : {_admin_email}")
 
+        # Comptes de démonstration IFRI (créés/met à jour à chaque démarrage
+        # tant que DEMO_ACCOUNTS=1 — valeur par défaut en développement,
+        # mettre DEMO_ACCOUNTS=0 en production publique définitive).
+        if os.getenv("DEMO_ACCOUNTS", "1") == "1":
+            from models import User as _User
+            _demo = [
+                # email, téléphone, prénom, nom, filière, niveau, rôle, certifié, mot de passe
+                ("admin@ifri-mentorlink.local", "0199000001", "Admin", "IFRI", "GL", "M2", "admin", True, "Admin123!"),
+                ("moderateur@ifri-mentorlink.local", "0199000002", "Modérateur", "IFRI", "SI", "M1", "moderateur", False, "Modo123!"),
+                ("mentor.certifie@ifri-mentorlink.local", "0199000003", "Awa", "Koné", "GL", "L3", "mentor_certifie", True, "Mentor123!"),
+            ]
+            for _email, _tel, _prenom, _nom, _filiere, _niveau, _role, _certif, _pwd in _demo:
+                _u = _User.query.filter_by(email=_email).first()
+                if not _u:
+                    _u = _User(nom=_nom, prenom=_prenom, email=_email, telephone=_tel,
+                               mot_de_passe=bcrypt.generate_password_hash(_pwd).decode("utf-8"),
+                               filiere=_filiere, niveau=_niveau, bio="Compte de démonstration IFRI MentorLink")
+                    db.session.add(_u)
+                    db.session.flush()
+                    print(f"[demo] compte créé : {_email} ({_role})")
+                _u.role = _role
+                _u.mentor_certifie = bool(_certif)
+                _u.actif = True
+            db.session.commit()
+
     return app
 
 
