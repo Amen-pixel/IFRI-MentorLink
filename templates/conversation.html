@@ -86,9 +86,9 @@
     body.chat-page .mobile-menu-btn { display: none !important; }
     body.chat-page .triband { display: none; }
     .chat-fullscreen {
-        height: calc(100dvh - 28px);
+        height: calc(100dvh - 11px);
         max-width: none;
-        margin: 14px 10px 10px;
+        margin: 10px 10px 0px;
         border: 1.5px solid var(--border-color);
         border-radius: 18px;
         box-shadow: var(--shadow);
@@ -464,9 +464,11 @@
                 }
                 const vv = window.visualViewport;
                 const h = vv ? vv.height : window.innerHeight;
-                // Petites marges haut/bas conservées (14px + 10px) : le bloc
-                // ne touche pas les bords, mais reste bien visible au clavier.
-                chatContainer.style.height = Math.max(320, h - 24) + 'px';
+                // Petite respiration en haut seulement (10px) : la saisie
+                // descend plus bas, juste au-dessus des boutons système.
+                chatContainer.style.height = Math.max(320, h - 10) + 'px';
+                chatContainer.style.marginBottom = '0px';
+                chatContainer.style.transform = 'translateY(6px)';
                 messagesList.scrollTop = messagesList.scrollHeight;
             }
             fitChatHeight();

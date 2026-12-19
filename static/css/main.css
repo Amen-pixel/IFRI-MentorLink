@@ -570,7 +570,7 @@ body { overflow-x:hidden; }
 
 /* Conversation mobile : chat plein écran utile, saisie toujours visible */
 @media (max-width: 760px) {
-  .chat-wrapper { height: calc(100dvh - 112px) !important; max-width:100% !important; border-radius:12px !important; }
+  .chat-wrapper { height: calc(100dvh - 100px) !important; max-width:100% !important; border-radius:12px !important; }
   .messages-list { padding:1rem !important; }
   .message-content { max-width:82% !important; padding:.7rem .85rem !important; }
   .message-form { padding:.7rem !important; gap:.4rem !important; }
@@ -594,13 +594,13 @@ body { overflow-x:hidden; }
   .avatar-circle { width: 46px !important; height: 46px !important; margin-right: .8rem !important; font-size: .95rem !important; }
   .user-name { font-size: 1rem !important; }
   .msg-time, .conv-subtitle { font-size: .8rem !important; }
-  .chat-wrapper { height: calc(100dvh - 112px) !important; }
+  .chat-wrapper { height: calc(100dvh - 100px) !important; }
   /* En-tête de page : le bouton d'action ne s'étire plus sur toute la largeur */
   .page-header .btn { width: auto !important; }
 }
 @media (max-width: 520px) {
   .page-header .btn { width: auto; }
-  .chat-wrapper { height: calc(100dvh - 104px) !important; }
+  .chat-wrapper { height: calc(100dvh - 100px) !important; }
   .message-form { flex-wrap: nowrap; }
   .message-form input[type="text"] { padding: .75rem .8rem !important; }
   .conversation-card { padding: .8rem .9rem !important; }
