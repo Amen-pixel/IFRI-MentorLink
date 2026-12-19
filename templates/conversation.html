@@ -260,6 +260,48 @@
         opacity: 0.8;
     }
 
+    /* ── Document joint façon WhatsApp ──
+       Carte dans la bulle : grande icône colorée selon le type, nom du
+       fichier, type en sous-titre, pastille de téléchargement à droite.
+       Toute la carte est cliquable (ouvre/télécharge le fichier).
+       Les images s'affichent en vignette (clic = plein écran).
+       (Remplace l'ancien lien texte « Voir le document joint ».) */
+    .doc-joint {
+        display: flex; align-items: center; gap: .7rem;
+        margin-top: .45rem; padding: .55rem .65rem;
+        border-radius: 12px; border: 1px solid var(--border-color);
+        background: var(--bg-card-flat); color: var(--text-main);
+        text-decoration: none !important; font-weight: 400;
+        transition: filter .15s ease;
+    }
+    .doc-joint:hover { filter: brightness(1.05); }
+    .message-item.sent .doc-joint {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.28);
+        color: #FFFFFF;
+    }
+    .doc-icone {
+        width: 42px; height: 42px; flex: 0 0 42px;
+        border-radius: 11px; display: grid; place-items: center;
+        font-size: 1.3rem; line-height: 1;
+    }
+    .doc-infos { flex: 1; min-width: 0; display: block; }
+    .doc-nom, .doc-sous {
+        display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .doc-nom { font-weight: 700; font-size: .88rem; line-height: 1.3; }
+    .doc-sous { font-size: .74rem; opacity: .85; margin-top: .1rem; }
+    .doc-dl {
+        width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%;
+        display: grid; place-items: center; font-size: .95rem;
+        border: 1.5px solid currentColor; opacity: .9;
+    }
+    .doc-image {
+        display: block; width: 100%; max-width: 280px;
+        border-radius: 12px; margin-top: .45rem; cursor: zoom-in;
+    }
+    .doc-indisponible { opacity: .75; cursor: default; }
+
     /* Aperçu de la pièce jointe avant envoi */
     .file-preview {
         display: none;
@@ -403,9 +445,38 @@
                         <p>{{ msg.contenu }}</p>
                     {% endif %}
                     {% if msg.fichier_url %}
-                        <p style="margin-top: 0.4rem;">
-                            📄 <a href="{{ msg.fichier_url }}" target="_blank">Voir le document joint</a>
-                        </p>
+                        {% set brut = msg.fichier_url.split('/')[-1].split('?')[0] %}
+                        {% set ext = brut.rsplit('.', 1)[-1].lower() if '.' in brut else '' %}
+                        {% set est_image = ext in ['png', 'jpg', 'jpeg', 'gif', 'webp'] %}
+                        {% set nom_doc = brut.split('_', 1)[1] if ('_' in brut and brut[:1] in ('m', 'r') and brut.split('_', 1)[0][1:].isdigit()) else brut %}
+                        {% set dic = namespace(icone='📄', fond='#E5E7EB') %}
+                        {% if ext == 'pdf' %}{% set dic.icone = '📕' %}{% set dic.fond = '#FDE8E8' %}
+                        {% elif est_image %}{% set dic.icone = '🖼️' %}{% set dic.fond = '#E0F2FE' %}
+                        {% elif ext in ['doc', 'docx'] %}{% set dic.icone = '📘' %}{% set dic.fond = '#DBEAFE' %}
+                        {% elif ext in ['zip', 'rar'] %}{% set dic.icone = '🗜️' %}{% set dic.fond = '#FEF3C7' %}
+                        {% elif ext in ['txt', 'md'] %}{% set dic.icone = '📃' %}{% set dic.fond = '#E5E7EB' %}
+                        {% endif %}
+                        {% if fichier_local_existe(msg.fichier_url) %}
+                            {% if est_image %}
+                            <img class="doc-image" src="{{ msg.fichier_url }}" alt="Image jointe" onclick="openImageModal(this.src, event)">
+                            {% endif %}
+                            <a class="doc-joint" href="{{ msg.fichier_url }}" target="_blank" rel="noopener" title="Ouvrir / télécharger">
+                                <span class="doc-icone" style="background:{{ dic.fond }}">{{ dic.icone }}</span>
+                                <span class="doc-infos">
+                                    <span class="doc-nom">{{ nom_doc }}</span>
+                                    <span class="doc-sous">{{ (ext.upper() + ' · ') if ext else '' }}{{ 'Image' if est_image else 'Document' }}</span>
+                                </span>
+                                <span class="doc-dl">⬇</span>
+                            </a>
+                        {% else %}
+                            <div class="doc-joint doc-indisponible">
+                                <span class="doc-icone" style="background:{{ dic.fond }}">{{ dic.icone }}</span>
+                                <span class="doc-infos">
+                                    <span class="doc-nom">{{ nom_doc }}</span>
+                                    <span class="doc-sous">Document indisponible (ancien envoi)</span>
+                                </span>
+                            </div>
+                        {% endif %}
                     {% endif %}
                     <span class="time">{{ msg.date_envoi.strftime('%H:%M') }}</span>
                 </div>
@@ -545,6 +616,33 @@
                 }
             }
 
+            // Carte document façon WhatsApp (même rendu que côté serveur)
+            function blocDocument(url) {
+                let brut = 'document';
+                try { brut = decodeURIComponent((url || '').split('?')[0].split('/').pop()) || 'document'; } catch (e) {}
+                const nom = brut.replace(/^[mr]\d+_/, '');
+                const ext = brut.includes('.') ? brut.split('.').pop().toLowerCase() : '';
+                const conf = {
+                    pdf: ['📕', '#FDE8E8'], png: ['🖼️', '#E0F2FE'], jpg: ['🖼️', '#E0F2FE'],
+                    jpeg: ['🖼️', '#E0F2FE'], gif: ['🖼️', '#E0F2FE'], webp: ['🖼️', '#E0F2FE'],
+                    doc: ['📘', '#DBEAFE'], docx: ['📘', '#DBEAFE'],
+                    zip: ['🗜️', '#FEF3C7'], rar: ['🗜️', '#FEF3C7'],
+                    txt: ['📃', '#E5E7EB'], md: ['📃', '#E5E7EB'],
+                }[ext] || ['📄', '#E5E7EB'];
+                const estImage = ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext);
+                const img = estImage
+                    ? `<img class="doc-image" src="${url}" alt="Image jointe" onclick="openImageModal(this.src, event)">`
+                    : '';
+                return `${img}<a class="doc-joint" href="${url}" target="_blank" rel="noopener" title="Ouvrir / télécharger">
+                    <span class="doc-icone" style="background:${conf[1]}">${conf[0]}</span>
+                    <span class="doc-infos">
+                        <span class="doc-nom">${nom}</span>
+                        <span class="doc-sous">${ext ? ext.toUpperCase() + ' · ' : ''}${estImage ? 'Image' : 'Document'}</span>
+                    </span>
+                    <span class="doc-dl">⬇</span>
+                </a>`;
+            }
+
             // 3. Socket.IO & Envoi du message
             socket.emit('rejoindre', { 'conv_id': convId });
 
@@ -608,7 +706,7 @@
                 
                 let fileHTML = '';
                 if (data.fichier_url) {
-                    fileHTML = `<p style="margin-top: 0.4rem;">📄 <a href="${data.fichier_url}" target="_blank">Voir le document joint</a></p>`;
+                    fileHTML = blocDocument(data.fichier_url);
                 }
 
                 let textHTML = '';

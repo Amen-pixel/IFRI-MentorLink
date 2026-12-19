@@ -70,20 +70,34 @@ def _cloudinary_configure():
     )
 
 
-def _envoyer_cloudinary(contenu, nom_public, dossier="mentorlink"):
+def _envoyer_cloudinary(contenu, nom_public, dossier="mentorlink", ext=""):
     import cloudinary
     import cloudinary.uploader
 
     if os.getenv("CLOUDINARY_URL") and not os.getenv("CLOUDINARY_CLOUD_NAME"):
         # CLOUDINARY_URL est parsé automatiquement par le SDK.
         pass
-    resultat = cloudinary.uploader.upload(
-        io.BytesIO(contenu),
-        public_id=nom_public,
-        folder=dossier,
-        overwrite=True,
-        resource_type="auto",
-    )
+    ext = (ext or "").lower().lstrip(".")
+    # Type Cloudinary explicite : sans lui, un PDF/txt envoyé en « auto »
+    # part en raw SANS extension dans l'URL (.../doc-test) et le lien de
+    # téléchargement tombe sur une page d'erreur ou un fichier sans nom.
+    if ext in {"png", "jpg", "jpeg", "gif", "webp"}:
+        rtype = "image"
+    elif ext in {"pdf", "doc", "docx", "txt", "md", "zip", "rar"}:
+        rtype = "raw"
+    else:
+        rtype = "auto"
+    kwargs = {
+        "public_id": nom_public,
+        "folder": dossier,
+        "overwrite": True,
+        "resource_type": rtype,
+    }
+    if ext:
+        # format= force l'extension dans secure_url (…/doc-test.pdf),
+        # indispensable pour que le navigateur ouvre/télécharge au bon format.
+        kwargs["format"] = ext
+    resultat = cloudinary.uploader.upload(io.BytesIO(contenu), **kwargs)
     return resultat["secure_url"]
 
 
@@ -127,8 +141,8 @@ def envoyer_fichier(fichier, dossier, nom_fichier):
             print("[storage] R2 en échec, repli :", e)
     if _cloudinary_configure():
         try:
-            nom_public = os.path.splitext(nom_fichier)[0]
-            return _envoyer_cloudinary(contenu, nom_public, dossier)
+            nom_public, ext = os.path.splitext(nom_fichier)
+            return _envoyer_cloudinary(contenu, nom_public, dossier, ext)
         except Exception as e:
             print("[storage] Cloudinary en échec, repli local :", e)
     return _envoyer_local(contenu, dossier, nom_fichier)

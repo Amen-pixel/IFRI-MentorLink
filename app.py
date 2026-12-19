@@ -89,6 +89,22 @@ def create_app():
     from storage import photo_url
     app.jinja_env.globals["photo_url"] = photo_url
 
+    def _fichier_local_existe(url):
+        """True si le lien pointe vers un fichier encore présent.
+        Les URL distantes (R2/Cloudinary) sont présumées valides ; pour un
+        ancien fichier local perdu au redéploiement, on affiche alors une
+        carte « indisponible » plutôt qu'un lien mort (page d'erreur)."""
+        if not url:
+            return False
+        if url.startswith(("http://", "https://")):
+            return True
+        if url.startswith("/static/"):
+            chemin = os.path.join(app.static_folder, url[len("/static/"):])
+            return os.path.exists(chemin)
+        return True
+
+    app.jinja_env.globals["fichier_local_existe"] = _fichier_local_existe
+
     # Anti-spam / protection force brute : compteur mémoire simple par IP
     # sur les formulaires sensibles (connexion, inscription).
     # En production multi-instance, préférer Redis ; ici 1 worker suffit.

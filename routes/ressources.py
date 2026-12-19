@@ -126,9 +126,21 @@ def telecharger(rid):
     if r.statut != "validee" and not (current_user.is_admin or r.user_id == current_user.id):
         flash("Cette ressource n’est pas encore publiée.", "danger")
         return redirect(url_for("ressources.liste"))
+    url = (r.fichier_url or "").strip()
+    if not url:
+        flash("Ce document n’a pas de fichier associé.", "danger")
+        return redirect(url_for("ressources.liste"))
+    if url.startswith("/static/"):
+        # Anciens envois locaux : sur Render, le disque local est perdu à
+        # chaque redéploiement. Plutôt qu'une page d'erreur 404, on prévient.
+        chemin = os.path.join(current_app.static_folder, url[len("/static/"):])
+        if not os.path.exists(chemin):
+            flash("Ce fichier n’est plus disponible sur le serveur (ancien envoi). "
+                  "Demande à l’auteur de le renvoyer depuis « Partager un document ».", "danger")
+            return redirect(url_for("ressources.liste"))
     r.telechargements = (r.telechargements or 0) + 1
     db.session.commit()
-    return redirect(r.fichier_url)
+    return redirect(url)
 
 
 @ressources_bp.route("/ressources/moderation")

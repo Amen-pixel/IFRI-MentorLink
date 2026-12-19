@@ -2,6 +2,7 @@
 routes/messages.py — Messagerie instantanée (Flask-SocketIO)
 """
 import os
+import time as _time
 from datetime import timedelta
 from flask import Blueprint, render_template, redirect, url_for, request, jsonify, current_app, make_response
 from flask_login import login_required, current_user
@@ -137,7 +138,9 @@ def upload_fichier():
     if file.content_length and file.content_length > TAILLE_MAX:
         return jsonify({'error': 'Fichier trop volumineux (25 Mo maximum)'}), 413
 
-    filename = secure_filename(file.filename)
+    # Préfixe horodatage : deux « doc.pdf » ne s'écrasent plus mutuellement.
+    # L'affichage dans la bulle retire ce préfixe (voir conversation.html).
+    filename = secure_filename(f"m{int(_time.time())}_{file.filename}")
     try:
         # Phase 5 : R2 si configuré, sinon Cloudinary, sinon local
         file_url = envoyer_fichier(file, "messages", filename)

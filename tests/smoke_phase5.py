@@ -117,6 +117,41 @@ r = client.post("/ressources/nouvelle", data={
 }, content_type="multipart/form-data", follow_redirects=False)
 verifie("ressource envoyée -> banque", r.status_code == 302)
 
+# Documents du chat : URL avec extension + bulle WhatsApp + lien mort propre
+r = client.post("/upload_fichier", data={
+    "fichier": (io.BytesIO(b"contenu du document"), "sujet-algo.txt"),
+}, content_type="multipart/form-data")
+url_doc = (r.get_json() or {}).get("url", "")
+verifie("upload chat : URL avec extension .txt", r.status_code == 200 and url_doc.endswith(".txt"))
+r = client.get(url_doc)
+verifie("document uploadé téléchargeable (200)", r.status_code == 200)
+
+with app.app_context():
+    from models import db as _db, User as _U, Conversation as _C, Message as _M, RessourceUE as _R
+    autre = _U.query.filter_by(email="mentor.certifie@ifri-mentorlink.local").first()
+    conv = _C(user1_id=uid, user2_id=autre.id)
+    _db.session.add(conv); _db.session.flush()
+    _db.session.add(_M(conversation_id=conv.id, expediteur_id=autre.id, contenu=None, fichier_url=url_doc))
+    _db.session.add(_M(conversation_id=conv.id, expediteur_id=uid, contenu=None,
+                       fichier_url="/static/uploads/messages/introuvable-ancien.pdf"))
+    _db.session.add(_R(titre="Ancien sujet perdu", matiere="Algo", filiere="GL", niveau="L2",
+                       fichier_url="/static/uploads/ressources/perdu.pdf", user_id=uid, statut="validee"))
+    _db.session.commit()
+    autre_id = autre.id
+
+r = client.get(f"/conversation/{autre_id}")
+verifie("bulle WhatsApp présente (doc-joint)", b"doc-joint" in r.data and b"sujet-algo.txt" in r.data)
+verifie("ancien fichier : carte indisponible, pas de lien mort",
+        b"Document indisponible" in r.data)
+
+with app.app_context():
+    from models import RessourceUE as _R2
+    perdu = _R2.query.filter_by(titre="Ancien sujet perdu").first()
+    perdu_id = perdu.id
+r = client.get(f"/ressources/{perdu_id}/telecharger", follow_redirects=True)
+verifie("téléchargement ancien fichier : pas de page d'erreur",
+        r.status_code == 200 and "plus disponible".encode() in r.data)
+
 client.get("/deconnexion")
 r = client.post("/connexion", data={"identifiant": "admin@ifri-mentorlink.local", "mot_de_passe": "Admin123!"}, follow_redirects=False)
 verifie("login admin démo", r.status_code == 302)

@@ -12,7 +12,11 @@
       <div style="color:var(--text-soft);font-size:.85rem;">{{ r.matiere }} — par {{ r.auteur.prenom }} {{ r.auteur.nom }}</div>
       {% if r.description %}<p style="font-size:.88rem;margin-top:.4rem;">{{ r.description }}</p>{% endif %}
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;">
+        {% if fichier_local_existe(r.fichier_url) %}
         <a class="btn btn-ghost btn-sm" href="{{ r.fichier_url }}" target="_blank">👁 Voir le fichier</a>
+        {% else %}
+        <span class="btn btn-ghost btn-sm" title="Ancien fichier local perdu au redéploiement du serveur">⚠️ Fichier indisponible</span>
+        {% endif %}
         <form method="POST" action="{{ url_for('ressources.valider', rid=r.id) }}" style="display:inline"><button class="btn btn-primary btn-sm">✅ Valider</button></form>
         <form method="POST" action="{{ url_for('ressources.refuser', rid=r.id) }}" style="display:inline"><button class="btn btn-danger btn-sm">Refuser</button></form>
       </div>
