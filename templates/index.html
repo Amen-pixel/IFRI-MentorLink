@@ -52,7 +52,23 @@
       display: flex; align-items: center;
       padding: 100px 5% 60px;
       position: relative; overflow: hidden;
-      background: var(--gradient-dark);
+      background-image: url("{{ url_for('static', filename='img/ifri-hero.png') }}");
+      background-size: cover;
+      background-position: center 30%;
+      background-repeat: no-repeat;
+      background-color: #064E3B;
+    }
+    /* Voile émeraude transparent : la photo reste visible en fond,
+       mais les textes/boutons du héros gardent un contraste parfait. */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(100deg, rgba(6, 78, 59, 0.88) 0%, rgba(4, 120, 87, 0.72) 45%, rgba(4, 120, 87, 0.42) 100%);
+      z-index: 0;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    [data-theme="dark"] .hero::before {
+      background: linear-gradient(100deg, rgba(12, 14, 18, 0.92) 0%, rgba(6, 78, 59, 0.78) 50%, rgba(6, 78, 59, 0.5) 100%);
     }
     .hero-bg-circle {
       position: absolute; border-radius: 50%;
