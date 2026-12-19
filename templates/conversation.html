@@ -77,21 +77,24 @@
         background: var(--accent-light);
     }
 
-    /* ── Chat façon WhatsApp (mobile) ──
-       La conversation flotte avec de PETITES marges propres en haut
-       et en bas (ni collée aux bords, ni espace blanc parasite) :
-       en-tête fixe, saisie fixe au-dessus du clavier, seul le fil défile. */
+    /* ── Chat plein écran total (validé utilisateur) ──
+       Mobile : aucun espace autour, la conversation occupe TOUT l'écran
+       et la zone de saisie colle le bas (au-dessus de la barre système).
+       Ordinateur : le bloc prend toute la largeur disponible entre la
+       barre latérale et le bord droit (petite marge latérale propre),
+       du haut au bas de l'écran. Seul le fil de messages défile. */
     body.chat-page { overflow: hidden; }
     body.chat-page .main-content { height: 100dvh; overflow: hidden; }
     body.chat-page .mobile-menu-btn { display: none !important; }
     body.chat-page .triband { display: none; }
     .chat-fullscreen {
-        height: calc(100dvh - 11px);
+        height: 100dvh;
         max-width: none;
-        margin: 10px 10px 0px;
-        border: 1.5px solid var(--border-color);
-        border-radius: 18px;
-        box-shadow: var(--shadow);
+        width: 100%;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
         overflow: hidden;
     }
     .btn-retour-header {
@@ -135,21 +138,24 @@
         transform: none !important;
         flex: 0 0 auto;
     }
-    /* Saisie toujours visible : juste au-dessus du clavier et de la barre
-       système du téléphone, avec une respiration en bas (pas collée). */
+    /* Saisie collée en bas de l'écran : le fond du panneau va jusqu'au
+       bord inférieur ; seuls les boutons restent au-dessus de la zone
+       système du téléphone (safe-area). */
     .chat-fullscreen .message-form {
         padding: .8rem .9rem calc(.8rem + env(safe-area-inset-bottom, 0px));
         background: var(--bg-card);
     }
     @media (min-width: 761px) {
-        body.chat-page { overflow: auto; }
-        body.chat-page .main-content { height: auto; overflow: visible; }
+        body.chat-page { overflow: hidden; }
+        body.chat-page .main-content { height: 100dvh; overflow: hidden; }
         .chat-fullscreen {
-            height: calc(100dvh - 64px) !important;
-            max-width: 900px;
-            margin: .75rem auto;
+            height: calc(100dvh - 14px) !important;
+            max-width: none !important;
+            width: auto;
+            margin: 14px 18px 0;
             border: 1.5px solid var(--border-color);
-            border-radius: 16px;
+            border-bottom: none;
+            border-radius: 16px 16px 0 0;
             box-shadow: var(--shadow);
         }
     }
@@ -539,15 +545,17 @@
                 if (window.innerWidth > 760) {
                     chatContainer.style.height = '';
                     chatContainer.style.removeProperty('height');
+                    chatContainer.style.removeProperty('transform');
+                    chatContainer.style.removeProperty('margin');
                     return;
                 }
                 const vv = window.visualViewport;
                 const h = vv ? vv.height : window.innerHeight;
-                // Petite respiration en haut seulement (10px) : la saisie
-                // descend plus bas, juste au-dessus des boutons système.
-                chatContainer.style.height = Math.max(320, h - 10) + 'px';
-                chatContainer.style.marginBottom = '0px';
-                chatContainer.style.transform = 'translateY(6px)';
+                // Aucun espace : le chat occupe toute la zone visible,
+                // la saisie colle le bas de l'écran (clavier compris).
+                chatContainer.style.height = Math.max(320, h) + 'px';
+                chatContainer.style.margin = '0px';
+                chatContainer.style.transform = 'none';
                 messagesList.scrollTop = messagesList.scrollHeight;
             }
             fitChatHeight();

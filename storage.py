@@ -87,7 +87,8 @@ def _url_ok(url, timeout=12):
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             resp.read(4096)
-            return resp.status == 200
+            # 206 = réponse partielle (Range respecté, ex. PDF Cloudinary) : valide aussi
+            return resp.status in (200, 206)
     except Exception:
         return False
 
