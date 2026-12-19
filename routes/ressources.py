@@ -8,6 +8,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import db, RessourceUE, notifier
+from storage import envoyer_fichier, TAILLE_MAX
 
 ressources_bp = Blueprint("ressources", __name__)
 
@@ -83,9 +84,20 @@ def nouvelle():
         if ext not in EXT_AUTORISEES:
             flash("Format non autorisé. PDF, images, txt, md, docx ou zip uniquement.", "danger")
             return redirect(url_for("ressources.nouvelle"))
+        if fichier.content_length and fichier.content_length > TAILLE_MAX:
+            flash("Fichier trop volumineux (25 Mo maximum).", "danger")
+            return redirect(url_for("ressources.nouvelle"))
 
         nom = secure_filename(f"r{int(datetime.utcnow().timestamp())}_{fichier.filename}")
-        fichier.save(os.path.join(_upload_path(), nom))
+        try:
+            # Phase 5 : R2 si configuré, sinon Cloudinary, sinon local
+            fichier_url = envoyer_fichier(fichier, "ressources", nom)
+        except ValueError as e:
+            flash(str(e), "danger")
+            return redirect(url_for("ressources.nouvelle"))
+        except Exception as e:
+            flash(f"Envoi du fichier impossible : {e}", "danger")
+            return redirect(url_for("ressources.nouvelle"))
 
         r = RessourceUE(
             titre=titre,
@@ -95,7 +107,7 @@ def nouvelle():
             semestre=(request.form.get("semestre") or "").strip() or None,
             matiere=matiere,
             type_ressource=request.form.get("type_ressource") or "ancien_sujet",
-            fichier_url=url_for("static", filename=f"uploads/ressources/{nom}"),
+            fichier_url=fichier_url,
             fichier_nom=fichier.filename,
             user_id=current_user.id,
             statut="en_attente",

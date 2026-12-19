@@ -115,6 +115,11 @@
         <span class="nav-emoji" aria-hidden="true">📅</span><span>Séances</span>
       </a>
 
+      <a href="{{ url_for('profil.parametres_notifications') }}"
+         class="nav-item {% if request.endpoint == 'profil.parametres_notifications' %}active{% endif %}">
+        <span class="nav-emoji" aria-hidden="true">🔔</span><span>Notifications</span>
+      </a>
+
       {% if current_user.is_admin %}
       <a href="{{ url_for('admin.tableau_de_bord') }}"
          class="nav-item {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">

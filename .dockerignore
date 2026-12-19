@@ -1,0 +1,15 @@
+__pycache__
+*.pyc
+.git
+.github
+.venv
+venv
+*.db
+static/uploads
+.env
+PILI25-26
+docs
+*.md
+tests
+docker-compose.yml
+Dockerfile

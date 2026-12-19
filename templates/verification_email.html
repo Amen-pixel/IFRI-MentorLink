@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Vérifier mon e-mail — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📧 Vérifier mon adresse e-mail</div>
+</div>
+<div class="page-body">
+  <div class="card" style="max-width:520px;margin:0 auto;">
+    <p style="color:var(--text-soft);line-height:1.65;margin-bottom:1rem;">
+      Un code à 6 chiffres vient d'être envoyé à
+      <strong style="color:var(--text-main);">{{ email }}</strong>.
+      Saisis-le ci-dessous (valable 30 minutes) pour confirmer que cette
+      adresse t'appartient.
+    </p>
+    {% if not fournisseur_email %}
+    <div class="alert alert-warning">ℹ️ Aucun fournisseur e-mail n'est encore configuré
+      sur la plateforme : le code t'a été affiché à l'écran au moment de l'inscription
+      (mode démo).</div>
+    {% endif %}
+    <form method="POST">
+      <div class="form-group">
+        <label for="code">Code de vérification</label>
+        <input type="text" id="code" name="code" class="input-field" required
+               inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+               placeholder="123456" style="text-align:center;font-size:1.3rem;letter-spacing:.35em;font-weight:800;">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Valider mon e-mail ✅</button>
+    </form>
+    <form method="POST" style="margin-top:.75rem;text-align:center;">
+      <input type="hidden" name="action" value="renvoyer">
+      <button type="submit" class="btn btn-ghost btn-sm">Renvoyer un nouveau code</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

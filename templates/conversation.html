@@ -318,13 +318,21 @@
         transition: all 0.2s;
     }
 
-    /* Focus : fond blanc et texte sombre lisible */
+    /* Focus : fond du thème (jamais blanc pur, sinon texte clair
+       invisible en sombre quand on tape) */
     .message-form input[type="text"]:focus {
         border-color: var(--accent);
-        background: #ffffff;
+        background: var(--bg-card);
         color: var(--text-main);
-        box-shadow: 0 0 0 3px rgba(27, 200, 232, 0.4);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
     }
+    .message-form input[type="text"]::placeholder { color: var(--text-muted); }
+
+    /* Sombre : bouton profil émeraude lumineux, texte encre,
+       sélecteur d'émojis en sombre aussi */
+    [data-theme="dark"] .btn-profil { background: #10B981; color: #022C22; }
+    [data-theme="dark"] .btn-profil:hover { background: #34D399; }
+    [data-theme="dark"] emoji-picker { color-scheme: dark; }
 
     .message-form button[type="submit"] {
         padding: 0.85rem 1.5rem;

@@ -1,0 +1,25 @@
+name: CI IFRI MentorLink
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: Compiler tout le Python
+        run: python -m compileall -q app.py models.py storage.py notifications_externes.py routes wsgi.py
+      - name: Test fumée Phase 1 + Phase 5 (SQLite jetable)
+        env:
+          DATABASE_URL: sqlite:////tmp/mentorlink-ci.db
+          SECRET_KEY: ci-secret
+          DEMO_ACCOUNTS: "1"
+        run: python tests/smoke_phase5.py

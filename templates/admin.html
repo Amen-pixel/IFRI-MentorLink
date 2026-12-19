@@ -37,6 +37,24 @@
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:.8rem;">📡 Phase 5 — Notifications externes &amp; stockage</h3>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem;">
+      <span class="tag {% if phase5.fournisseurs.email %}tag-green{% else %}tag-gray{% endif %}">✉️ E-mail {{ "Resend" if phase5.fournisseurs.email_resend else "Brevo" if phase5.fournisseurs.email_brevo else "SMTP" if phase5.fournisseurs.email_smtp else "non configuré" }}</span>
+      <span class="tag {% if phase5.fournisseurs.telegram %}tag-green{% else %}tag-gray{% endif %}">✈️ Telegram {{ "activé" if phase5.fournisseurs.telegram else "non configuré" }}</span>
+      <span class="tag {% if phase5.fournisseurs.whatsapp %}tag-green{% else %}tag-gray{% endif %}">💬 WhatsApp {{ "activé" if phase5.fournisseurs.whatsapp else "non configuré" }}</span>
+      <span class="tag {% if phase5.r2 %}tag-green{% else %}tag-gray{% endif %}">☁️ Stockage {{ "Cloudflare R2" if phase5.r2 else "local/Cloudinary" }}</span>
+    </div>
+    <p style="color:var(--text-soft);font-size:.88rem;line-height:1.6;margin:0;">
+      E-mails vérifiés : <strong style="color:var(--text-main);">{{ phase5.emails_verifies }}</strong> ·
+      Comptes avec matricule : <strong style="color:var(--text-main);">{{ phase5.avec_matricule }}</strong> ·
+      Telegram liés : <strong style="color:var(--text-main);">{{ phase5.telegram_lies }}</strong><br>
+      Vérification e-mail <strong>obligatoire</strong> : {{ "oui" if phase5.verification_requise else "non (conseillé à terme)" }} ·
+      E-mail institutionnel seul : {{ "oui" if phase5.institutionnel_seul else "non" }}.
+      Les clés se renseignent dans Render → Environment (voir <code>.env.example</code>), jamais dans le code.
+    </p>
+  </div>
+
   <div class="card">
     <h3 style="margin-bottom:.8rem;">🎓 Mentors, heures validées et certification</h3>
     <p style="color:var(--text-soft);font-size:.85rem;margin-bottom:1rem;">Le badge est accordé par l’administration aux étudiants de L3/Master (et mentors déjà reconnus) ayant de bonnes évaluations. L’attestation PDF est téléchargeable à partir de 20 h validées avec une note moyenne ≥ 4/5.</p>

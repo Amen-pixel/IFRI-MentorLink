@@ -43,6 +43,7 @@ def ajouter_colonnes_manquantes(db):
 def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"]                     = os.getenv("SECRET_KEY", "dev-secret")
+    app.config["MAX_CONTENT_LENGTH"]             = 25 * 1024 * 1024  # uploads ≤ 25 Mo (Phase 5)
     database_url = os.getenv("DATABASE_URL") or os.getenv("DB_URL") or ""
     # Render/Neon fournissent souvent postgres:// ; SQLAlchemy exige postgresql://.
     # On force explicitement le dialecte psycopg2 : psycopg v3 est incompatible
@@ -91,13 +92,15 @@ def create_app():
     # Anti-spam / protection force brute : compteur mémoire simple par IP
     # sur les formulaires sensibles (connexion, inscription).
     # En production multi-instance, préférer Redis ; ici 1 worker suffit.
-    # Notifications e-mail (Brevo/Resend) : brancher un fournisseur plus tard
-    # via SMTP/API ; en attendant, les notifications internes s'affichent
-    # dans le tableau de bord (modèle Notification).
+    # Phase 5 : les notifications externes (e-mail Resend/Brevo/SMTP,
+    # Telegram, WhatsApp) sont configurées par variables d'environnement
+    # — voir notifications_externes.py. Sans fournisseur, seules les
+    # notifications internes du tableau de bord sont émises.
     import time as _time
     from collections import defaultdict, deque
     _hits = defaultdict(deque)
-    _limits = {"/connexion": (10, 300), "/inscription": (10, 3600)}
+    _limits = {"/connexion": (10, 300), "/inscription": (10, 3600),
+               "/verifier-email": (20, 600), "/parametres-notifications": (30, 600)}
 
     @app.before_request
     def _rate_limit():
@@ -151,6 +154,15 @@ def create_app():
                 ("certifie_le", "TIMESTAMP"),
                 ("certifie_par", "INTEGER"),
                 ("matricule", "VARCHAR(30)"),
+                # Phase 5 : vérification e-mail + notifications externes
+                ("email_verifie", "BOOLEAN DEFAULT FALSE"),
+                ("code_verif_hash", "VARCHAR(255)"),
+                ("code_verif_expire", "TIMESTAMP"),
+                ("telegram_chat_id", "VARCHAR(50)"),
+                ("telegram_code_hash", "VARCHAR(255)"),
+                ("notif_email", "BOOLEAN DEFAULT TRUE"),
+                ("notif_whatsapp", "BOOLEAN DEFAULT FALSE"),
+                ("notif_telegram", "BOOLEAN DEFAULT FALSE"),
             ]:
                 db.session.execute(_text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {_col} {_ddl}"))
             db.session.commit()
@@ -212,6 +224,8 @@ def create_app():
                 _u.role = _role
                 _u.mentor_certifie = bool(_certif)
                 _u.actif = True
+                _u.email_verifie = True  # comptes démo : pas de code à saisir
+                _u.notif_email = True
             db.session.commit()
 
     return app

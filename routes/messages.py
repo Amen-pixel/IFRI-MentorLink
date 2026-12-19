@@ -9,6 +9,9 @@ from flask_socketio import emit, join_room
 from werkzeug.utils import secure_filename
 from models import db, User, Conversation, Message, heure_benin
 from extensions import socketio
+from storage import envoyer_fichier, TAILLE_MAX
+
+EXT_AUTORISEES_MSG = {"png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "zip", "rar", "txt", "md"}
 
 messages_bp = Blueprint("messages", __name__)
 
@@ -128,14 +131,20 @@ def upload_fichier():
     if file.filename == '':
         return jsonify({'error': 'Nom de fichier vide'}), 400
 
-    filename = secure_filename(file.filename)
-    upload_folder = os.path.join(current_app.root_path, 'static', 'uploads')
-    os.makedirs(upload_folder, exist_ok=True)
-    
-    file_path = os.path.join(upload_folder, filename)
-    file.save(file_path)
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in EXT_AUTORISEES_MSG:
+        return jsonify({'error': 'Format non autorisé'}), 400
+    if file.content_length and file.content_length > TAILLE_MAX:
+        return jsonify({'error': 'Fichier trop volumineux (25 Mo maximum)'}), 413
 
-    file_url = url_for('static', filename='uploads/' + filename)
+    filename = secure_filename(file.filename)
+    try:
+        # Phase 5 : R2 si configuré, sinon Cloudinary, sinon local
+        file_url = envoyer_fichier(file, "messages", filename)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 413
+    except Exception as e:
+        return jsonify({'error': f"Envoi impossible : {e}"}), 500
     return jsonify({'url': file_url})
 
 
@@ -151,9 +160,17 @@ def on_connect():
 
 @socketio.on("rejoindre")
 def on_rejoindre(data):
-    """Le client rejoint la room d'une conversation spécifique."""
-    room_name = room_id(data["conv_id"])
-    join_room(room_name)
+    """Le client rejoint la room d'une conversation spécifique.
+    Phase 5 (sécurité) : seuls les deux participants peuvent écouter."""
+    if not current_user.is_authenticated:
+        return
+    try:
+        conv = db.session.get(Conversation, int(data["conv_id"]))
+    except Exception:
+        return
+    if conv is None or current_user.id not in (conv.user1_id, conv.user2_id):
+        return
+    join_room(room_id(conv.id))
 
 
 @socketio.on("envoyer_message")

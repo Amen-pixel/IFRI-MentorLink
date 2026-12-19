@@ -6,7 +6,15 @@
 - **Banque de ressources UE** (`/ressources`) : anciennes épreuves, corrigés et fiches par filière/niveau/semestre/matière, recherche instantanée, contribution modérée (validation admin ou mentor certifié).
 - **Séances de tutorat** (`/seances`) : agenda sur les disponibilités, lien **Jitsi Meet** généré automatiquement pour le en-ligne, compte-rendu et évaluation 1–5 étoiles par le mentoré.
 - **Réputation & attestations** : compteur d’heures validées et note moyenne affichés sur le profil ; **attestation PDF avec QR Code de vérification** téléchargeable à partir de 20 h validées avec une note ≥ 4/5 (page publique `/verifier/<code>`).
-- **Sécurité** : limitation des tentatives de connexion/inscription (rate-limiting mémoire), notifications internes (tableau de bord). *Phase 2 prévue* : e-mails Brevo/Resend, bot Telegram/WhatsApp, stockage R2, CI/CD + Docker.
+- **Sécurité** : limitation des tentatives de connexion/inscription (rate-limiting mémoire), notifications internes (tableau de bord).
+
+## Nouveautés Phase 5 — notifications externes, R2, vérification, Docker/CI
+
+- **Notifications externes** (`/parametres-notifications`, lien 🔔 dans le menu) : chaque notification interne peut être relayée en arrière-plan sur les canaux activés par l'étudiant — **e-mail** (Resend, sinon Brevo, sinon SMTP), **Telegram** (bot : liaison par code `/start <code>`, webhook `/telegram/webhook`), **WhatsApp** (Cloud API Meta, au numéro du compte). Tout est **optionnel et activé uniquement par variables d'environnement** dans Render (voir `.env.example`, jamais de clé dans le code) ; sans fournisseur, l'app fonctionne exactement comme avant.
+- **Vérification institutionnelle** : matricule étudiant unique à l'inscription (et modifiable dans les paramètres), code de vérification e-mail à 6 chiffres **hashé en base** (valide 30 min, page `/verifier-email`). Deux interrupteurs Render : `REQUIRE_EMAIL_VERIFICATION=1` (connexion bloquée tant que l'e-mail n'est pas confirmé) et `INSTITUTIONAL_EMAIL_ONLY=1` (inscription réservée aux adresses `@ifri.uac.bj`/`@uac.bj`). La carte **Phase 5 de `/admin`** affiche l'état des canaux (booléens, aucun secret) et les compteurs vérifiés/matricules/Telegram liés.
+- **Stockage Cloudflare R2** : photos de profil, ressources UE et pièces jointes du chat sont envoyées vers R2 si `R2_*` est configuré, sinon Cloudinary, sinon en local (démo). Limite 25 Mo, extensions contrôlées ; sur le chat, seuls les deux participants peuvent rejoindre la room Socket.IO.
+- **Docker & CI/CD** : `Dockerfile` + `docker-compose.yml` (app + PostgreSQL local, `docker compose up --build`) et GitHub Actions (`.github/workflows/ci.yml`) qui compile le projet et lance `tests/smoke_phase5.py` (21 vérifications, sans réseau ni fournisseur).
+- **Thème sombre corrigé** : barre de navigation, footer, cartes mentors de l'accueil et saisie du chat ne sont plus illisibles/blancs en sombre ; les chiffres du tableau de bord (« 100% », « 62% »…) restent dans leur cadre sur mobile, tablette et ordinateur.
 
 ## PWA et base PostgreSQL (Neon)
 

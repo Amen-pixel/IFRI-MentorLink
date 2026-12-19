@@ -14,3 +14,4 @@ reportlab
 openpyxl
 qrcode
 Flask-Limiter
+boto3

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Notifications — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🔔 Notifications externes</div>
+</div>
+<div class="page-body">
+  <div class="card" style="max-width:640px;margin:0 auto;">
+    <p style="color:var(--text-soft);line-height:1.65;margin-bottom:1.25rem;">
+      Choisis comment recevoir tes notifications (nouveau message, ressource
+      validée, séance, évaluation…). Les notifications internes restent
+      toujours visibles sur ton tableau de bord.
+    </p>
+
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+      <span class="tag {% if fournisseurs.email %}tag-green{% else %}tag-gray{% endif %}">✉️ E-mail {{ "activé" if fournisseurs.email else "non configuré" }}</span>
+      <span class="tag {% if fournisseurs.telegram %}tag-green{% else %}tag-gray{% endif %}">✈️ Telegram {{ "activé" if fournisseurs.telegram else "non configuré" }}</span>
+      <span class="tag {% if fournisseurs.whatsapp %}tag-green{% else %}tag-gray{% endif %}">💬 WhatsApp {{ "activé" if fournisseurs.whatsapp else "non configuré" }}</span>
+    </div>
+
+    {% if not current_user.email_verifie %}
+    <div class="alert alert-warning">⚠️ Ton e-mail n'est pas encore vérifié.
+      <a href="{{ url_for('auth.verifier_email') }}" style="font-weight:700;">Vérifier maintenant →</a></div>
+    {% else %}
+    <div class="alert alert-success">✅ E-mail vérifié : {{ current_user.email }}</div>
+    {% endif %}
+
+    <form method="POST">
+      <input type="hidden" name="action" value="sauver">
+      <div class="form-group">
+        <label>Matricule étudiant</label>
+        <input type="text" name="matricule" class="input-field" maxlength="30"
+               value="{{ current_user.matricule or '' }}" placeholder="Ex : 2024-IFRI-0123">
+      </div>
+
+      <label style="display:flex;gap:.6rem;align-items:flex-start;padding:.7rem 0;border-top:1px solid var(--border-color);cursor:pointer;">
+        <input type="checkbox" name="notif_email" {% if current_user.notif_email %}checked{% endif %} style="margin-top:.25rem;width:18px;height:18px;">
+        <span><strong>✉️ E-mail</strong><br>
+        <span style="color:var(--text-soft);font-size:.85rem;">Envoyé à {{ current_user.email }}{% if not fournisseurs.email %} — en attente de configuration du fournisseur par l'administration{% endif %}</span></span>
+      </label>
+
+      <label style="display:flex;gap:.6rem;align-items:flex-start;padding:.7rem 0;border-top:1px solid var(--border-color);cursor:pointer;">
+        <input type="checkbox" name="notif_whatsapp" {% if current_user.notif_whatsapp %}checked{% endif %} style="margin-top:.25rem;width:18px;height:18px;">
+        <span><strong>💬 WhatsApp</strong><br>
+        <span style="color:var(--text-soft);font-size:.85rem;">Envoyé au {{ current_user.telephone }} du compte{% if not fournisseurs.whatsapp %} — en attente de configuration{% endif %}</span></span>
+      </label>
+
+      <label style="display:flex;gap:.6rem;align-items:flex-start;padding:.7rem 0;border-top:1px solid var(--border-color);cursor:pointer;">
+        <input type="checkbox" name="notif_telegram" {% if current_user.notif_telegram %}checked{% endif %} {% if not current_user.telegram_chat_id %}disabled{% endif %} style="margin-top:.25rem;width:18px;height:18px;">
+        <span><strong>✈️ Telegram</strong><br>
+        <span style="color:var(--text-soft);font-size:.85rem;">{% if current_user.telegram_chat_id %}Compte lié ✅ — les notifications arriveront sur ton Telegram.{% else %}Pas encore lié : génère un code ci-dessous (activation après liaison).{% endif %}</span></span>
+      </label>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Enregistrer mes préférences</button>
+      {% if current_user.telegram_chat_id %}
+      <button type="submit" name="action" value="delier_telegram" class="btn btn-danger btn-sm" style="margin-top:1rem;">📴 Délier Telegram</button>
+      {% endif %}
+    </form>
+
+    <div style="border-top:1.5px dashed var(--border-color);margin-top:1.75rem;padding-top:1.25rem;">
+      <h3 style="margin-bottom:.5rem;">🔗 Lier mon Telegram</h3>
+      <p style="color:var(--text-soft);font-size:.88rem;line-height:1.6;margin-bottom:.9rem;">
+        1. Génère un code ci-dessous.<br>
+        2. Ouvre le bot Telegram de la plateforme{% if bot_telegram %} <strong style="color:var(--text-main);">@{{ bot_telegram }}</strong>{% else %} (lien communiqué par l'administration IFRI){% endif %} et envoie-lui <code>/start TON_CODE</code>.<br>
+        3. Ton Telegram est lié : active la case ci-dessus puis enregistre.
+      </p>
+      {% if code_telegram %}
+      <div class="alert alert-success" style="font-size:1.05rem;">Ton code de liaison : <strong style="letter-spacing:.2em;">{{ code_telegram }}</strong></div>
+      {% endif %}
+      <form method="POST">
+        <input type="hidden" name="action" value="generer_telegram">
+        <button type="submit" class="btn btn-outline">🔑 Générer un code de liaison</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

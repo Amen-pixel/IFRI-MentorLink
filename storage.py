@@ -1,21 +1,153 @@
 """
-storage.py — Stockage des photos sur Cloudinary (les fichiers de Render sont effacés à chaque redémarrage)
+storage.py — Stockage des fichiers (photos de profil, ressources UE,
+pièces jointes du chat).
+
+Phase 5 — ordre de repli, sans jamais casser l'application :
+1. Cloudflare R2 (S3-compatible) si R2_* est configuré dans Render :
+   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET,
+   et R2_PUBLIC_URL (domaine public du bucket, optionnel mais
+   recommandé pour des URLs propres).
+2. Cloudinary si CLOUDINARY_URL / CLOUDINARY_* est configuré
+   (comportement historique).
+3. Disque local static/uploads/ (démo/tests ; sur Render les fichiers
+   locaux sont perdus à chaque redéploiement — d'où R2 en production).
 """
-import cloudinary
-import cloudinary.uploader
-from flask import url_for
+import io
+import os
+
+from flask import current_app, url_for
+
+TAILLE_MAX = 25 * 1024 * 1024  # 25 Mo, aligné sur MAX_CONTENT_LENGTH
 
 
-def envoyer_image(fichier, nom):
-    """Envoie l'image sur Cloudinary et renvoie son adresse https."""
+def r2_configure():
+    return bool(
+        os.getenv("R2_ACCESS_KEY_ID")
+        and os.getenv("R2_SECRET_ACCESS_KEY")
+        and os.getenv("R2_BUCKET")
+        and (os.getenv("R2_ACCOUNT_ID") or os.getenv("R2_ENDPOINT_URL"))
+    )
+
+
+def _endpoint_r2():
+    if os.getenv("R2_ENDPOINT_URL"):
+        return os.getenv("R2_ENDPOINT_URL").rstrip("/")
+    return f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com"
+
+
+def _url_r2(cle):
+    public = (os.getenv("R2_PUBLIC_URL") or "").rstrip("/")
+    if public:
+        return f"{public}/{cle}"
+    return f"{_endpoint_r2()}/{os.getenv('R2_BUCKET')}/{cle}"
+
+
+def _envoyer_r2(contenu, cle, content_type=None):
+    import boto3  # import paresseux : le repli local marche sans boto3
+
+    client = boto3.client(
+        "s3",
+        endpoint_url=_endpoint_r2(),
+        aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
+        region_name=os.getenv("R2_REGION", "auto"),
+    )
+    kwargs = {
+        "Bucket": os.getenv("R2_BUCKET"),
+        "Key": cle,
+        "Body": contenu,
+    }
+    if content_type:
+        kwargs["ContentType"] = content_type
+    client.put_object(**kwargs)
+    return _url_r2(cle)
+
+
+def _cloudinary_configure():
+    return bool(
+        os.getenv("CLOUDINARY_URL")
+        or (os.getenv("CLOUDINARY_CLOUD_NAME") and os.getenv("CLOUDINARY_API_KEY"))
+    )
+
+
+def _envoyer_cloudinary(contenu, nom_public, dossier="mentorlink"):
+    import cloudinary
+    import cloudinary.uploader
+
+    if os.getenv("CLOUDINARY_URL") and not os.getenv("CLOUDINARY_CLOUD_NAME"):
+        # CLOUDINARY_URL est parsé automatiquement par le SDK.
+        pass
     resultat = cloudinary.uploader.upload(
-        fichier, public_id=nom, folder="mentorlink", overwrite=True
+        io.BytesIO(contenu),
+        public_id=nom_public,
+        folder=dossier,
+        overwrite=True,
+        resource_type="auto",
     )
     return resultat["secure_url"]
 
 
+def _envoyer_local(contenu, sous_dossier, nom_fichier):
+    dossier = os.path.join(current_app.root_path, "static", "uploads", sous_dossier)
+    os.makedirs(dossier, exist_ok=True)
+    with open(os.path.join(dossier, nom_fichier), "wb") as f:
+        f.write(contenu)
+    return url_for("static", filename=f"uploads/{sous_dossier}/{nom_fichier}")
+
+
+def _lire(fichier):
+    """Lit les octets d'un FileStorage en restaurant la position."""
+    pos = None
+    try:
+        pos = fichier.stream.tell()
+    except Exception:
+        pass
+    contenu = fichier.read()
+    try:
+        if pos is not None:
+            fichier.stream.seek(pos)
+    except Exception:
+        pass
+    return contenu
+
+
+def envoyer_fichier(fichier, dossier, nom_fichier):
+    """Stocke un fichier joint et retourne son URL https (ou locale).
+
+    nom_fichier doit déjà être sécurisé (secure_filename côté route).
+    """
+    contenu = _lire(fichier)
+    if len(contenu) > TAILLE_MAX:
+        raise ValueError("Fichier trop volumineux (25 Mo maximum).")
+    cle = f"{dossier}/{nom_fichier}"
+    if r2_configure():
+        try:
+            return _envoyer_r2(contenu, cle, getattr(fichier, "content_type", None))
+        except Exception as e:
+            print("[storage] R2 en échec, repli :", e)
+    if _cloudinary_configure():
+        try:
+            nom_public = os.path.splitext(nom_fichier)[0]
+            return _envoyer_cloudinary(contenu, nom_public, dossier)
+        except Exception as e:
+            print("[storage] Cloudinary en échec, repli local :", e)
+    return _envoyer_local(contenu, dossier, nom_fichier)
+
+
+def envoyer_image(fichier, nom):
+    """Photo de profil : même chaîne de repli, extension conservée."""
+    ext = ""
+    filename = getattr(fichier, "filename", "") or ""
+    if "." in filename:
+        ext = "." + filename.rsplit(".", 1)[-1].lower()
+        if len(ext) > 6:
+            ext = ""
+    nom_fichier = nom + ext
+    return envoyer_fichier(fichier, "avatars", nom_fichier)
+
+
 def photo_url(photo):
-    """Adresse d'une photo : lien Cloudinary, ou ancien fichier local."""
+    """Adresse d'une photo : URL distante (R2/Cloudinary) ou ancien fichier local."""
     if not photo:
         return ""
     if photo.startswith("http"):

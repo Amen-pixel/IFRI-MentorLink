@@ -60,7 +60,20 @@ def _stats():
         .order_by(User.niveau.desc(), User.nom)
         .limit(100).all()
     )
+    # Phase 5 : état des canaux externes (booléens, aucun secret)
+    from notifications_externes import etat_fournisseurs
+    from storage import r2_configure
+    phase5 = {
+        "fournisseurs": etat_fournisseurs(),
+        "r2": r2_configure(),
+        "emails_verifies": User.query.filter_by(email_verifie=True).count(),
+        "avec_matricule": User.query.filter(User.matricule.isnot(None)).count(),
+        "telegram_lies": User.query.filter(User.telegram_chat_id.isnot(None)).count(),
+        "verification_requise": __import__("os").getenv("REQUIRE_EMAIL_VERIFICATION", "0") == "1",
+        "institutionnel_seul": __import__("os").getenv("INSTITUTIONAL_EMAIL_ONLY", "0") == "1",
+    }
     return {
+        "phase5": phase5,
         "total_users": total_users,
         "total_matchs": total_matchs,
         "total_seances": total_seances,

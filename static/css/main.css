@@ -165,11 +165,19 @@
   background: rgba(16, 185, 129, 0.2) !important;
   color: #34D399 !important;
 }
-[data-theme="dark"] .sidebar {
-  background: linear-gradient(180deg, #1E1B4B 0%, #312E81 55%, #4C1D95 100%);
-  border-right-color: var(--cyan-edge);
-}
-[data-theme="dark"] .sidebar .nav-icon { background: #1E293B; }
+/* En sombre, --cyan devient l'or #FBBF24 : le texte clair dessus est
+   illisible. Ces pastilles/badges gardent donc un texte encre foncé. */
+[data-theme="dark"] ::selection { background: #FBBF24; color: #111827; }
+[data-theme="dark"] .section-tag,
+[data-theme="dark"] .btn-lime,
+[data-theme="dark"] .badge-orange,
+[data-theme="dark"] .badge-lime,
+[data-theme="dark"] .avatar-orange,
+[data-theme="dark"] .avatar-lime,
+[data-theme="dark"] .avatar-yellow,
+[data-theme="dark"] .sidebar-logo .mentor,
+[data-theme="dark"] .nav-logo .mentor,
+[data-theme="dark"] .unread-badge { color: #111827 !important; }
 [data-theme="dark"] .image-modal { background-color: rgba(2, 6, 23, 0.92); }
 [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea {
   color-scheme: dark;
@@ -541,7 +549,7 @@ textarea.input-field { resize: vertical; min-height: 100px; }
 /* ── STATISTIQUES ── */
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
   gap: 1rem;
   margin-bottom: 2rem;
 }
@@ -554,7 +562,12 @@ textarea.input-field { resize: vertical; min-height: 100px; }
   display: flex;
   align-items: center;
   gap: 1rem;
+  /* Le chiffre reste TOUJOURS dans son cadre (ex. « 100% » du dashboard) */
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
+.stat-box > div:last-child { min-width: 0; flex: 1 1 auto; }
 .stat-icon {
   width: 48px; height: 48px;
   border-radius: var(--radius);
@@ -570,12 +583,25 @@ textarea.input-field { resize: vertical; min-height: 100px; }
 
 .stat-num {
   font-family: 'Syne', sans-serif;
-  font-size: 1.6rem;
+  font-size: clamp(1.1rem, 4.5vw, 1.6rem);
   font-weight: 800;
   color: var(--text-main);
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.stat-label { font-size: 0.78rem; color: var(--text-soft); margin-top: 0.25rem; }
+.stat-label { font-size: 0.78rem; color: var(--text-soft); margin-top: 0.25rem; overflow-wrap: anywhere; }
+
+/* Grand écran : icône au-dessus, chiffre en pleine largeur du cadre.
+   Évite les « 62% »/« 100% » tronqués quand 5-6 boîtes se partagent
+   la ligne (le texte côte-à-côte de l'icône n'avait que ~68 px). */
+@media (min-width: 901px) {
+  .stat-box { flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1.1rem 1.25rem; }
+  .stat-num { font-size: 1.45rem; }
+  .stat-label { overflow-wrap: normal; }
+}
 
 /* ── ÉTAT VIDE ── */
 .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-soft); }
@@ -718,9 +744,9 @@ body { overflow-x:hidden; }
   .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.6rem !important; width:100% !important; box-sizing:border-box !important; }
   .stat-box > div:last-child { min-width:0; }
   .stat-num { white-space:nowrap; }
-  .stat-box { padding:.85rem !important; gap:.65rem !important; min-width:0; }
-  .stat-icon { width:40px !important; height:40px !important; font-size:1.15rem !important; flex-shrink:0; }
-  .stat-num { font-size:1.25rem !important; }
+  .stat-box { padding:.85rem !important; gap:.6rem !important; min-width:0; }
+  .stat-icon { width:38px !important; height:38px !important; font-size:1.1rem !important; flex-shrink:0; }
+  .stat-num { font-size:clamp(1rem, 5vw, 1.2rem) !important; }
   .stat-label { font-size:.72rem !important; }
   .page-title { font-size:1.05rem; }
   .sidebar-logo span { font-size:.92rem; }

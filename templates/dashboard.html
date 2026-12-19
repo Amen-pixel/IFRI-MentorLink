@@ -40,7 +40,7 @@
   </div>
 
   {% if current_user.mentor_certifie %}
-  <div class="alert alert-success">🎓 <strong>Mentor Certifié IFRI</strong> — ton badge est visible sur ton profil public.
+  <div class="alert alert-success" style="display:block;line-height:1.55;">🎓 <strong>Mentor Certifié IFRI</strong> — ton badge est visible sur ton profil public.
     {% if current_user.heures_validees() >= 20 and current_user.note_moyenne() and current_user.note_moyenne() >= 4 %}
       <a href="{{ url_for('admin.attestation', user_id=current_user.id) }}">📄 Télécharger mon attestation</a>
     {% else %}

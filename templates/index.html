@@ -45,6 +45,15 @@
     .nav-links a { font-size: 0.88rem; font-weight: 600; color: var(--text-soft); transition: color var(--transition); }
     .nav-links a:hover { color: var(--blue); }
     .nav-actions { display: flex; gap: 0.75rem; align-items: center; }
+    /* Barre du haut en sombre : fond obsidienne (sinon barre blanche
+       avec des liens gris clair quasi invisibles) */
+    [data-theme="dark"] .landing-nav {
+      background: rgba(12, 14, 18, 0.92);
+      border-bottom: 1px solid var(--border-color);
+    }
+    [data-theme="dark"] .nav-links a { color: var(--text-soft); }
+    [data-theme="dark"] .nav-links a:hover { color: #34D399; }
+    [data-theme="dark"] .nav-logo .mentor { color: #111827; }
 
     /* ── HERO ── */
     .hero {
@@ -109,7 +118,7 @@
     .hero-visual { position: relative; display: flex; justify-content: center; align-items: center; }
     .cards-stack { position: relative; width: 340px; height: 420px; }
     .mentor-card {
-      position: absolute; background: #FFFFFF;
+      position: absolute; background: var(--bg-card);
       border: 1.5px solid var(--border-color);
       border-radius: 18px; padding: 1.4rem;
       box-shadow: var(--shadow-lg);
@@ -139,9 +148,14 @@
       max-width: 1200px; margin: 0 auto;
       display: grid; grid-template-columns: repeat(4,1fr); gap: 2rem; text-align: center;
     }
-    .stat-num-hero { font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 800; color: var(--blue); }
+    .stats-inner > div { min-width: 0; }
+    .stat-num-hero {
+      font-family: 'Syne', sans-serif; font-weight: 800; color: var(--blue);
+      font-size: clamp(1.55rem, 6vw, 2.5rem); line-height: 1.1;
+      white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
     .stat-num-hero.orange { color: var(--cyan-ink); }
-    .stat-lbl { font-size: 0.88rem; color: var(--text-soft); font-weight: 600; margin-top: 0.3rem; }
+    .stat-lbl { font-size: 0.88rem; color: var(--text-soft); font-weight: 600; margin-top: 0.3rem; overflow-wrap: anywhere; }
 
     /* ── HOW IT WORKS ── */
     .how-section { padding: 6rem 5%; background: var(--bg-main); }
@@ -156,7 +170,7 @@
       background: linear-gradient(90deg, var(--sky), var(--violet)); opacity: 0.5;
     }
     .step {
-      background: #FFFFFF; border: 1.5px solid var(--border-color);
+      background: var(--bg-card); border: 1.5px solid var(--border-color);
       border-radius: var(--radius-lg); padding: 2rem 1.75rem; text-align: center;
       transition: transform 0.3s, box-shadow 0.3s; position: relative;
       color: var(--text-main);
@@ -208,12 +222,14 @@
     .cta-sub { color: rgba(255, 255, 255, 0.85); font-size: 0.95rem; }
     .cta-actions { display: flex; gap: 1rem; flex-shrink: 0; position: relative; z-index: 1; }
     .btn-white { background: #FFFFFF; color: var(--blue-dark); font-weight: 700; }
-    .btn-white:hover { background: var(--cyan); color: var(--text-main); }
+    .btn-white:hover { background: var(--cyan); color: #111827; }
     .btn-outline-white { background: transparent; border: 2px solid #FFFFFF; color: #FFFFFF; font-weight: 600; }
     .btn-outline-white:hover { border-color: #FFFFFF; color: var(--blue-dark); background: #FFFFFF; }
 
     /* ── FOOTER ── */
-    footer { background: var(--text-main); padding: 3rem 5% 2rem; color: #B4B1CC; border-top: 4px solid transparent; border-image: var(--gradient) 1; }
+    /* Footer toujours encre foncée fixe : en sombre, --text-main devient
+       clair (#F3F4F6) et rendait le footer blanc sur liens blancs. */
+    footer { background: #111827; padding: 3rem 5% 2rem; color: #B4B1CC; border-top: 4px solid transparent; border-image: var(--gradient) 1; }
     .footer-inner {
       max-width: 1200px; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
@@ -409,7 +425,7 @@
       <p class="step-desc">Indique ta filière, ton niveau, tes compétences maîtrisées et tes lacunes.</p>
     </div>
     <div class="step fade-in" style="transition-delay:0.15s">
-      <span class="step-num" style="background:var(--cyan);color:var(--text-main)">2</span>
+      <span class="step-num" style="background:var(--cyan);color:#111827">2</span>
       <div class="step-icon" style="background:var(--orange-light)">🔗</div>
       <div class="step-title">Matching intelligent</div>
       <p class="step-desc">Notre algorithme analyse compétences, filières et disponibilités pour te proposer les meilleurs profils.</p>
@@ -475,7 +491,7 @@
   document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
   document.querySelectorAll('.hero .fade-in').forEach(el => setTimeout(() => el.classList.add('visible'), 100));
 </script>
-</body>
-</html>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+</body>
+</html>

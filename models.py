@@ -55,6 +55,15 @@ class User(UserMixin, db.Model):
     certifie_le      = db.Column(db.DateTime, default=None)
     certifie_par     = db.Column(db.Integer, db.ForeignKey("users.id"), default=None)
     matricule        = db.Column(db.String(30), default=None)
+    # Phase 5 : vérification e-mail institutionnelle + notifications externes
+    email_verifie    = db.Column(db.Boolean, default=False)
+    code_verif_hash  = db.Column(db.String(255), default=None)
+    code_verif_expire = db.Column(db.DateTime, default=None)
+    telegram_chat_id = db.Column(db.String(50), default=None)
+    telegram_code_hash = db.Column(db.String(255), default=None)
+    notif_email      = db.Column(db.Boolean, default=True)
+    notif_whatsapp   = db.Column(db.Boolean, default=False)
+    notif_telegram   = db.Column(db.Boolean, default=False)
 
     competences    = db.relationship("UserCompetence", backref="user",   lazy="dynamic")
     disponibilites = db.relationship("Disponibilite",  backref="user",   lazy="dynamic")
@@ -258,9 +267,29 @@ class Notification(db.Model):
 
 
 def notifier(user_id, titre, corps=None, lien=None):
-    """Crée une notification interne (affichée dans le tableau de bord)."""
+    """Notification interne (tableau de bord) + relais externe optionnel.
+
+    Phase 5 : si un fournisseur e-mail/Telegram/WhatsApp est configuré
+    (voir notifications_externes.py) et que l'utilisateur a activé le
+    canal dans ses préférences, un envoi est tenté en arrière-plan.
+    Aucun fournisseur configuré = aucun effet de bord, jamais d'erreur.
+    """
     if not user_id:
         return None
     notif = Notification(user_id=user_id, titre=titre, corps=corps, lien=lien)
     db.session.add(notif)
+    try:
+        from notifications_externes import planifier_envoi_externe
+        u = db.session.get(User, user_id)
+        if u:
+            snapshot = {
+                "email": u.email, "telephone": u.telephone,
+                "telegram_chat_id": u.telegram_chat_id,
+                "notif_email": bool(u.notif_email),
+                "notif_telegram": bool(u.notif_telegram),
+                "notif_whatsapp": bool(u.notif_whatsapp),
+            }
+            planifier_envoi_externe(snapshot, titre, corps, lien)
+    except Exception as e:  # l'externe ne doit jamais casser l'interne
+        print("[notif externe] ignorée :", e)
     return notif

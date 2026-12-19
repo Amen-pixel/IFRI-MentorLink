@@ -1,0 +1,39 @@
+# Développement local complet : application + PostgreSQL.
+# Usage : docker compose up --build
+# Production publique : préférer Render + Neon + R2 (voir README/.env.example).
+services:
+  app:
+    build: .
+    ports:
+      - "8001:8001"
+    environment:
+      # PostgreSQL du compose (les identifiants par défaut sont pour le dev local)
+      DATABASE_URL: postgresql+psycopg2://mentorlink:mentorlink@db:5432/mentorlink
+      SECRET_KEY: dev-compose-secret-change-moi
+      DEMO_ACCOUNTS: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Uploads locaux de dev uniquement (en production : R2/Cloudinary)
+      - app_uploads:/app/static/uploads
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mentorlink
+      POSTGRES_PASSWORD: mentorlink
+      POSTGRES_DB: mentorlink
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mentorlink -d mentorlink"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  app_uploads:
