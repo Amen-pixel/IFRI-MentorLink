@@ -27,7 +27,11 @@ def ajouter_colonnes_manquantes(db):
                       f"{col.type.compile(dialect=db.engine.dialect)} NULL"
                 if col.default is not None and getattr(col.default, "is_scalar", False):
                     val = col.default.arg
-                    sql += f" DEFAULT {int(val) if isinstance(val, bool) else repr(val)}"
+                    # PostgreSQL exige TRUE/FALSE pour les booléens (pas 0/1)
+                    if isinstance(val, bool):
+                        sql += f" DEFAULT {'TRUE' if val else 'FALSE'}"
+                    else:
+                        sql += f" DEFAULT {repr(val)}"
                 db.session.execute(text(sql))
                 print(f"[migration] colonne ajoutée : {table.name}.{col.name}")
         db.session.commit()
@@ -133,8 +137,27 @@ def create_app():
     app.register_blueprint(admin_bp)
 
     with app.app_context():
+        # Crée les tables manquantes (Phase 1 : ressources_ue, seances_tutorat,
+        # notifications) puis complète les tables existantes (users.role, etc.)
         db.create_all()
         ajouter_colonnes_manquantes(db)
+        # Filet de sécurité explicite pour les colonnes Phase 1 sur users
+        # (les Enum PostgreSQL ne sont pas gérés par l'ajout générique ci-dessus)
+        try:
+            from sqlalchemy import text as _text
+            for _col, _ddl in [
+                ("role", "VARCHAR(20) DEFAULT 'etudiant'"),
+                ("mentor_certifie", "BOOLEAN DEFAULT FALSE"),
+                ("certifie_le", "TIMESTAMP"),
+                ("certifie_par", "INTEGER"),
+                ("matricule", "VARCHAR(30)"),
+            ]:
+                db.session.execute(_text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {_col} {_ddl}"))
+            db.session.commit()
+        except Exception as _e:
+            db.session.rollback()
+            print("[migration] colonnes users ignorées :", _e)
+        db.create_all()
 
         # Remplit la liste des compétences si la table est vide
         from models import Competence
