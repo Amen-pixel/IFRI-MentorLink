@@ -12,40 +12,42 @@
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  /* ══ LES COULEURS DE LA MARQUE (échantillonnées sur ta référence) ══ */
-  --sky:           #0098D7;   /* bleu-cyan (fonds / dégradés)           */
-  --indigo:        #4755DB;   /* bleu-violet du milieu du dégradé       */
-  --violet:        #8A00E6;   /* violet électrique (texte OK : 6,5:1)    */
-  --magenta:       #9A00E9;
-  --violet-deep:   #34136D;   /* violet profond : boutons clés           */
-  --violet-ink:    #6A00B8;   /* violet pour petits textes sur teinte    */
-  --cyan:          #1BC8E8;   /* cyan vif (fonds, texte sombre dessus)   */
-  --cyan-bright:   #5EE3F7;   /* cyan clair : texte sur fond violet      */
-  --cyan-edge:     #0FA5C2;
-  --cyan-light:    #DDF7FC;
-  --cyan-ink:      #0B6A86;   /* cyan foncé utilisable en texte (6,1:1)  */
+  /* ══ PALETTE OFFICIELLE IFRI (60-30-10) — Mode clair ══
+     Fond 60% ivoire · Cartes 30% blanc · Accent 10% émeraude/or */
+  --sky:           #0284C7;   /* bleu ardoise (filière GL) */
+  --indigo:        #047857;   /* émeraude profond */
+  --violet:        #047857;   /* principal émeraude (alias historique) */
+  --magenta:       #059669;
+  --violet-deep:   #065F46;   /* hover forêt sombre */
+  --violet-ink:    #065F46;
+  --cyan:          #10B981;   /* émeraude lumineux (badges/accents) */
+  --cyan-bright:   #D97706;   /* or ambré (prestige) */
+  --cyan-edge:     #D97706;
+  --cyan-light:    #ECFDF5;
+  --cyan-ink:      #047857;
 
-  /* Dégradé "référence" et sa version foncée (texte blanc lisible) */
-  --gradient:      linear-gradient(135deg, #0098D7 0%, #4755DB 38%, #8A00E6 75%, #9A00E9 100%);
-  --gradient-dark: linear-gradient(135deg, #3A2FC4 0%, #6A1FE0 55%, #8A00E6 100%);
+  /* Dégradés alignés sur la nouvelle palette */
+  --gradient:      linear-gradient(135deg, #047857 0%, #059669 55%, #10B981 100%);
+  --gradient-dark: linear-gradient(135deg, #064E3B 0%, #047857 55%, #059669 100%);
 
-  /* ── ACCENT PRINCIPAL (violet) ── */
-  --accent:        var(--violet);
-  --accent-dark:   var(--violet-deep);
-  --accent-light:  #F1E5FF;
+  /* ── ACCENT PRINCIPAL (émeraude profond) ── */
+  --accent:        #047857;
+  --accent-dark:   #065F46;
+  --accent-light:  #ECFDF5;
+  --accent-gold:   #D97706;
   --on-accent:     #FFFFFF;
 
-  /* ── FONDS : blanc + lavande très clair ── */
-  --bg-main:       #FFFFFF;
+  /* ── FONDS : ivoire chaud / blanc pur / gris pierre ── */
+  --bg-main:       #FAF9F6;
   --bg-card:       #FFFFFF;
-  --bg-card-flat:  #F7F4FF;
-  --border-color:  #E4DFF3;
-  --border-input:  #7C7796;
+  --bg-card-flat:  #FAF9F6;
+  --border-color:  #E5E7EB;
+  --border-input:  #9CA3AF;
 
-  /* ── TEXTES : anthracite légèrement violacé ── */
-  --text-main:     #1C1B2E;   /* 16,9:1 */
-  --text-soft:     #4B4A63;   /* 8,5:1  */
-  --text-muted:    #5E5C78;   /* 6,4:1  */
+  /* ── TEXTES : encre / ardoise ── */
+  --text-main:     #111827;
+  --text-soft:     #4B5563;
+  --text-muted:    #6B7280;
 
   /* ── STATUTS (usage fonctionnel) ── */
   --green:         #1B6B3F;
@@ -87,31 +89,33 @@
 
 /* ═══════════ THÈME SOMBRE (choix clair/sombre, mémorisé) ═══════════ */
 [data-theme="dark"] {
+  /* ══ PALETTE OFFICIELLE IFRI — Mode sombre ══ */
   --sky:           #38BDF8;
-  --indigo:        #818CF8;
-  --violet:        #C4B5FD;
-  --magenta:       #E879F9;
-  --violet-deep:   #4C1D95;
-  --violet-ink:    #DDD6FE;
-  --cyan:          #22D3EE;
-  --cyan-bright:   #67E8F9;
-  --cyan-edge:     #06B6D4;
-  --cyan-light:    #164E63;
-  --cyan-ink:      #A5F3FC;
-  --gradient:      linear-gradient(135deg, #0EA5E9 0%, #6366F1 45%, #A855F7 100%);
-  --gradient-dark: linear-gradient(135deg, #312E81 0%, #6D28D9 55%, #7C3AED 100%);
-  --accent:        #A78BFA;
-  --accent-dark:   #7C3AED;
-  --accent-light:  #2E1065;
+  --indigo:        #10B981;
+  --violet:        #10B981;
+  --magenta:       #34D399;
+  --violet-deep:   #065F46;
+  --violet-ink:    #A7F3D0;
+  --cyan:          #FBBF24;
+  --cyan-bright:   #FDE68A;
+  --cyan-edge:     #F59E0B;
+  --cyan-light:    rgba(245, 158, 11, 0.15);
+  --cyan-ink:      #FBBF24;
+  --gradient:      linear-gradient(135deg, #065F46 0%, #047857 55%, #10B981 100%);
+  --gradient-dark: linear-gradient(135deg, #022C22 0%, #064E3B 55%, #047857 100%);
+  --accent:        #10B981;
+  --accent-dark:   #34D399;
+  --accent-light:  rgba(16, 185, 129, 0.15);
+  --accent-gold:   #FBBF24;
   --on-accent:     #FFFFFF;
-  --bg-main:       #0B1120;
-  --bg-card:       #111827;
-  --bg-card-flat:  #0F172A;
-  --border-color:  #1E293B;
-  --border-input:  #475569;
-  --text-main:     #F1F5F9;
-  --text-soft:     #CBD5E1;
-  --text-muted:    #94A3B8;
+  --bg-main:       #0C0E12;
+  --bg-card:       #141820;
+  --bg-card-flat:  #0C0E12;
+  --border-color:  #232936;
+  --border-input:  #4B5563;
+  --text-main:     #F3F4F6;
+  --text-soft:     #9CA3AF;
+  --text-muted:    #9CA3AF;
   --green:         #34D399;
   --green-light:   #064E3B;
   --red:           #F87171;
@@ -199,8 +203,10 @@ img { max-width: 100%; }
 }
 .btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 
-.btn-primary, .btn-blue { background: var(--violet-deep); color: #FFFFFF; }
-.btn-primary:hover, .btn-blue:hover { background: #260D52; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(52, 19, 109, 0.35); }
+.btn-primary, .btn-blue { background: var(--accent); color: #FFFFFF; }
+.btn-primary:hover, .btn-blue:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(4, 120, 87, 0.35); }
+[data-theme="dark"] .btn-primary, [data-theme="dark"] .btn-blue { background: var(--accent); color: #FFFFFF; }
+[data-theme="dark"] .btn-primary:hover, [data-theme="dark"] .btn-blue:hover { background: var(--accent-dark); color: #022C22; }
 
 .btn-lime        { background: var(--cyan); color: var(--text-main); font-weight: 700; }
 .btn-lime:hover  { background: var(--cyan-bright); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15, 165, 194, 0.35); }
@@ -227,7 +233,19 @@ img { max-width: 100%; }
 .tag-blue   { background: var(--accent-light); color: var(--violet-ink); border: 1px solid var(--violet); }
 .tag-orange,
 .tag-lime   { background: var(--cyan-light);   color: var(--cyan-ink);   border: 1px solid var(--cyan-edge); }
-.tag-green  { background: var(--green-light);  color: var(--green);      border: 1px solid var(--green); }
+.tag-green  { background: #ECFDF5;  color: #047857;      border: 1px solid #047857; }
+[data-theme="dark"] .tag-green { background: rgba(16, 185, 129, 0.15); color: #34D399; border-color: #10B981; }
+/* Codes métiers IFRI */
+.tag-epreuve { background: #FEF3C7; color: #B45309; border: 1px solid #D97706; }
+[data-theme="dark"] .tag-epreuve { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border-color: #F59E0B; }
+.tag-filiere-GL { background: rgba(2, 132, 199, .12); color: #0284C7; border: 1px solid #0284C7; }
+.tag-filiere-IA { background: rgba(5, 150, 105, .12); color: #059669; border: 1px solid #059669; }
+.tag-filiere-SI { background: rgba(225, 29, 72, .12); color: #E11D48; border: 1px solid #E11D48; }
+.tag-filiere-SE, .tag-filiere-IM { background: rgba(217, 119, 6, .12); color: #D97706; border: 1px solid #D97706; }
+[data-theme="dark"] .tag-filiere-GL { color: #38BDF8; border-color: #38BDF8; }
+[data-theme="dark"] .tag-filiere-IA { color: #34D399; border-color: #34D399; }
+[data-theme="dark"] .tag-filiere-SI { color: #FB7185; border-color: #FB7185; }
+[data-theme="dark"] .tag-filiere-SE, [data-theme="dark"] .tag-filiere-IM { color: #FBBF24; border-color: #FBBF24; }
 .tag-red    { background: var(--red-light);    color: var(--red-dark);   border: 1px solid var(--red); }
 .tag-yellow { background: var(--yellow-light); color: var(--yellow-dark); border: 1px solid var(--yellow); }
 .tag-gray   { background: var(--bg-card-flat); color: var(--text-soft);  border: 1px solid var(--border-color); }
@@ -329,8 +347,8 @@ textarea.input-field { resize: vertical; min-height: 100px; }
 
 .sidebar {
   width: var(--sidebar-w);
-  background: linear-gradient(180deg, #4755DB 0%, #6A1FE0 45%, #8A00E6 100%);
-  border-right: 4px solid var(--cyan);
+  background: linear-gradient(180deg, #064E3B 0%, #047857 45%, #065F46 100%);
+  border-right: 4px solid var(--cyan-edge);
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -380,11 +398,18 @@ textarea.input-field { resize: vertical; min-height: 100px; }
 }
 .badge-certifie {
   display: inline-flex; align-items: center; gap: .3rem;
-  background: var(--green-light); color: var(--green);
-  border: 1px solid var(--green);
+  background: #ECFDF5; color: #047857;
+  border: 1px solid #047857;
   border-radius: 999px; padding: .2rem .65rem;
   font-size: .75rem; font-weight: 800;
 }
+[data-theme="dark"] .badge-certifie {
+  background: rgba(16, 185, 129, 0.15); color: #34D399;
+  border-color: #10B981;
+}
+/* Or prestige : étoiles des séances et attestation */
+.stars-or { color: #D97706; }
+[data-theme="dark"] .stars-or { color: #FBBF24; }
 .table-wrap { overflow-x: auto; }
 .table-wrap table { width: 100%; border-collapse: collapse; }
 .table-wrap th, .table-wrap td { text-align: left; padding: .65rem .7rem; border-bottom: 1px solid var(--border-color); font-size: .9rem; }
@@ -429,7 +454,28 @@ textarea.input-field { resize: vertical; min-height: 100px; }
   color: var(--text-main);
 }
 
-.page-body { padding: 2rem; flex: 1; }
+/* Cadre de contenu aligné et centré (PC + mobile) : fini les cadres décalés */
+.page-body {
+  padding: 2rem;
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.page-header {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.page-body > .stat-grid,
+.page-body > .responsive-two-col,
+.page-body > .card,
+.page-body > .card-flat {
+  width: 100%;
+  box-sizing: border-box;
+}
 
 /* ── BARRE DE SCORE ── */
 .score-bar-wrap { margin-top: 0.5rem; }
