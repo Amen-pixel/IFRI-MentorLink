@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <script>
+    try {
+      var t = localStorage.getItem('mentorlink-theme');
+      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <meta name="theme-color" content="#34136D"/>
@@ -27,7 +35,7 @@
 
     .main-container {
       flex: 1; max-width: 1000px; width: 100%; margin: 2rem auto;
-      display: flex; background: var(--white); border-radius: var(--radius-lg);
+      display: flex; background: var(--bg-card); color: var(--text-main); border-radius: var(--radius-lg);
       box-shadow: var(--shadow-lg); overflow: hidden; border: 1.5px solid var(--gray-mid);
     }
     .form-section { flex: 2.5; padding: 2.5rem; }
@@ -96,6 +104,7 @@
 <nav class="insc-nav">
   <div class="insc-logo">IFRI <span>MentorLink</span></div>
   <a href="{{ url_for('auth.login') }}">Connexion →</a>
+<button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button>
 </nav>
 <div class="triband"></div>
 

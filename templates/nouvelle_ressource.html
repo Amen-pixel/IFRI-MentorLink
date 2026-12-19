@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Partager une ressource — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">📤 Partager une ressource</div><a href="{{ url_for('ressources.liste') }}" class="btn btn-ghost">← Retour</a></div>
+<div class="page-body" style="max-width:680px;">
+  <form method="POST" enctype="multipart/form-data" class="card">
+    <div class="form-group"><label>Titre *</label><input name="titre" class="input-field" required placeholder="Ex. DS Algorithmique 2024 + corrigé"></div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Filière</label>
+        <select name="filiere" class="input-field">{% for f in filieres %}<option>{{ f }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Niveau</label>
+        <select name="niveau" class="input-field">{% for n in ['L1','L2','L3','M1','M2'] %}<option>{{ n }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Semestre (S1, S2…)</label><input name="semestre" class="input-field" placeholder="S1"></div>
+      <div class="form-group"><label>Type</label>
+        <select name="type_ressource" class="input-field">{% for k,v in types.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-group"><label>Matière / UE *</label><input name="matiere" class="input-field" required placeholder="Ex. Algorithmique"></div>
+    <div class="form-group"><label>Description</label><textarea name="description" class="input-field" placeholder="Année, conseils, points couverts…"></textarea></div>
+    <div class="form-group"><label>Fichier (PDF, image, txt, docx, zip) *</label><input type="file" name="fichier" class="input-field" required></div>
+    <div class="alert alert-info">La ressource sera publiée après validation par un modérateur ou un mentor certifié.</div>
+    <button class="btn btn-primary" type="submit">Envoyer pour validation</button>
+  </form>
+</div>
+{% endblock %}

@@ -84,18 +84,53 @@ def create_app():
     from storage import photo_url
     app.jinja_env.globals["photo_url"] = photo_url
 
+    # Anti-spam / protection force brute : compteur mémoire simple par IP
+    # sur les formulaires sensibles (connexion, inscription).
+    # En production multi-instance, préférer Redis ; ici 1 worker suffit.
+    # Notifications e-mail (Brevo/Resend) : brancher un fournisseur plus tard
+    # via SMTP/API ; en attendant, les notifications internes s'affichent
+    # dans le tableau de bord (modèle Notification).
+    import time as _time
+    from collections import defaultdict, deque
+    _hits = defaultdict(deque)
+    _limits = {"/connexion": (10, 300), "/inscription": (10, 3600)}
+
+    @app.before_request
+    def _rate_limit():
+        if request.method != "POST":
+            return None
+        cfg = _limits.get(request.path)
+        if not cfg:
+            return None
+        limit, window = cfg
+        key = (request.remote_addr or "?", request.path)
+        now = _time.time()
+        dq = _hits[key]
+        while dq and dq[0] < now - window:
+            dq.popleft()
+        if len(dq) >= limit:
+            return jsonify({"error": "Trop de tentatives. Réessaie plus tard."}), 429
+        dq.append(now)
+        return None
+
     login_manager.login_view    = "auth.login"
     login_message = "Veuillez vous connecter."
 
-    from routes.auth     import auth_bp
-    from routes.profil   import profil_bp
-    from routes.matching import matching_bp
-    from routes.messages import messages_bp
+    from routes.auth       import auth_bp
+    from routes.profil     import profil_bp
+    from routes.matching   import matching_bp
+    from routes.messages   import messages_bp
+    from routes.ressources import ressources_bp
+    from routes.seances    import seances_bp
+    from routes.admin      import admin_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(profil_bp)
     app.register_blueprint(matching_bp)
     app.register_blueprint(messages_bp)
+    app.register_blueprint(ressources_bp)
+    app.register_blueprint(seances_bp)
+    app.register_blueprint(admin_bp)
 
     with app.app_context():
         db.create_all()
@@ -120,6 +155,16 @@ def create_app():
             for nom, cat in competences:
                 db.session.add(Competence(nom=nom, categorie=cat))
             db.session.commit()
+
+        # Bootstrap admin : définir BOOTSTRAP_ADMIN_EMAIL=<email déjà inscrit>
+        # dans l'environnement Render pour promouvoir ce compte en administrateur.
+        _admin_email = (os.getenv("BOOTSTRAP_ADMIN_EMAIL") or "").strip().lower()
+        if _admin_email:
+            _u = User.query.filter_by(email=_admin_email).first()
+            if _u and _u.role != "admin":
+                _u.role = "admin"
+                db.session.commit()
+                print(f"[bootstrap] administrateur activé : {_admin_email}")
 
     return app
 

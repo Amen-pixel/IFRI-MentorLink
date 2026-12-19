@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Planifier une séance — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">📅 Planifier une séance</div><a href="{{ url_for('seances.liste') }}" class="btn btn-ghost">← Mes séances</a></div>
+<div class="page-body" style="max-width:720px;">
+  <form method="POST" class="card">
+    <div class="alert alert-info">En mode en ligne, un lien Jitsi Meet gratuit est généré automatiquement pour la séance.</div>
+    <div class="form-group"><label>Titre de la séance *</label><input name="titre" class="input-field" required placeholder="Ex. Séance Algorithmique — boucles et récursivité"></div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Je suis le mentoré, je choisis le mentor</label>
+        <select name="mentor_id" class="input-field">
+          <option value="">— Je suis mentoré (choisir ci-dessous) —</option>
+          {% for m in mentors %}<option value="{{ m.id }}">{{ m.prenom }} {{ m.nom }} ({{ m.niveau }} — {{ m.filiere }})</option>{% endfor %}
+        </select></div>
+      <div class="form-group"><label>Je suis le mentor, je choisis le mentoré</label>
+        <select name="mentore_id" class="input-field">
+          <option value="">— Je suis mentoré (ignoré si mentor choisi) —</option>
+          {% for m in mentors %}<option value="{{ m.id }}">{{ m.prenom }} {{ m.nom }} ({{ m.niveau }} — {{ m.filiere }})</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Date et heure *</label><input type="datetime-local" name="date_debut" class="input-field" required></div>
+      <div class="form-group"><label>Durée (minutes)</label><input type="number" name="duree_minutes" class="input-field" value="60" min="15" step="15"></div>
+    </div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Mode</label>
+        <select name="mode" class="input-field"><option value="en_ligne">En ligne (Jitsi)</option><option value="presentiel">Présentiel</option></select></div>
+      <div class="form-group"><label>Lieu (si présentiel)</label><input name="lieu" class="input-field" placeholder="Ex. Salle B2, bibliothèque…"></div>
+    </div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Matière / compétence</label>
+        <select name="competence_id" class="input-field"><option value="">— Aucune —</option>{% for c in competences %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Description</label><input name="description" class="input-field" placeholder="Objectif de la séance"></div>
+    </div>
+    <button class="btn btn-primary" type="submit">📅 Planifier la séance</button>
+  </form>
+</div>
+{% endblock %}

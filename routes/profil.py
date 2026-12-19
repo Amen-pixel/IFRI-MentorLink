@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import db
-from models import User, Competence, UserCompetence, Disponibilite, OffreMentorat, Match, Conversation
+from models import User, Competence, UserCompetence, Disponibilite, OffreMentorat, Match, Conversation, Notification, SeanceTutorat
 from algo_matching import proposer_matchs
 from storage import envoyer_image
 
@@ -27,9 +27,16 @@ def dashboard():
     lac  = current_user.competences.filter_by(type="lacune").count()
     fields = [current_user.bio, mait > 0, lac > 0, current_user.disponibilites.count() > 0]
     profil_pct = 50 + int(sum(bool(f) for f in fields) / len(fields) * 50)
+    notifications = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.date_creation.desc()).limit(5).all()
+    nb_non_lues = Notification.query.filter_by(user_id=current_user.id, lue=False).count()
+    seances_count = SeanceTutorat.query.filter(
+        (SeanceTutorat.mentor_id == current_user.id) | (SeanceTutorat.mentore_id == current_user.id)
+    ).count()
     return render_template("dashboard.html", offres=offres, matchs_count=matchs_c,
                            convs_count=convs_c, suggestions=suggestions,
-                           profil_pct=profil_pct, now=datetime.now())
+                           profil_pct=profil_pct, now=datetime.now(),
+                           notifications=notifications, nb_non_lues=nb_non_lues,
+                           seances_count=seances_count)
 
 @profil_bp.route("/profil", methods=["GET","POST"])
 @login_required

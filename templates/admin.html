@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Administration IFRI — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🛡️ Administration &amp; statistiques officielles</div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.export_excel') }}">⬇ Excel</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin.export_pdf') }}">⬇ Rapport PDF</a>
+  </div>
+</div>
+<div class="page-body">
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-icon stat-icon-blue">👩‍🎓</div><div><div class="stat-num">{{ total_users }}</div><div class="stat-label">Étudiants inscrits</div></div></div>
+    <div class="stat-box"><div class="stat-icon stat-icon-orange">🎯</div><div><div class="stat-num">{{ total_matchs }}</div><div class="stat-label">Matchs créés</div></div></div>
+    <div class="stat-box"><div class="stat-icon stat-icon-blue">📅</div><div><div class="stat-num">{{ seances_terminees }}/{{ total_seances }}</div><div class="stat-label">Séances terminées</div></div></div>
+    <div class="stat-box"><div class="stat-icon stat-icon-orange">📚</div><div><div class="stat-num">{{ total_ressources }}</div><div class="stat-label">Ressources ({{ ressources_en_attente }} en attente)</div></div></div>
+  </div>
+
+  <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;">
+    <div class="card">
+      <h3 style="margin-bottom:.8rem;">Par filière (demandes de mentorat)</h3>
+      {% if demandes_par_filiere %}
+        {% for f,n in demandes_par_filiere %}<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--border-color);"><span>{{ f }}</span><strong>{{ n }}</strong></div>{% endfor %}
+      {% else %}<p style="color:var(--text-soft);">Aucune demande pour le moment.</p>{% endif %}
+      <h3 style="margin:1rem 0 .8rem;">Par niveau (inscriptions)</h3>
+      {% for n,c in par_niveau %}<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--border-color);"><span>{{ n }}</span><strong>{{ c }}</strong></div>{% endfor %}
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:.8rem;">Matières qui posent le plus de difficultés</h3>
+      {% if matieres_demandes %}
+        {% for nom,n in matieres_demandes %}<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--border-color);"><span>{{ nom }}</span><strong>{{ n }} demande(s)</strong></div>{% endfor %}
+      {% else %}<p style="color:var(--text-soft);">Aucune demande pour le moment.</p>{% endif %}
+      <h3 style="margin:1rem 0 .8rem;">Matières les plus travaillées en séance</h3>
+      {% if matieres_seances %}
+        {% for nom,n in matieres_seances %}<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--border-color);"><span>{{ nom }}</span><strong>{{ n }} séance(s)</strong></div>{% endfor %}
+      {% else %}<p style="color:var(--text-soft);">Aucune séance notée pour le moment.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:.8rem;">🎓 Mentors, heures validées et certification</h3>
+    <p style="color:var(--text-soft);font-size:.85rem;margin-bottom:1rem;">Le badge est accordé par l’administration aux étudiants de L3/Master (et mentors déjà reconnus) ayant de bonnes évaluations. L’attestation PDF est téléchargeable à partir de 20 h validées avec une note moyenne ≥ 4/5.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mentor</th><th>Filière</th><th>Niveau</th><th>Heures</th><th>Note moy.</th><th>Certifié</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for u in mentors %}
+        <tr>
+          <td><strong>{{ u.nom_complet }}</strong><br><span style="color:var(--text-muted);font-size:.78rem;">{{ u.email }}</span></td>
+          <td>{{ u.filiere }}</td><td>{{ u.niveau }}</td>
+          <td>{{ u.heures_validees() }} h</td>
+          <td>{% if u.note_moyenne() %}{{ u.note_moyenne() }}/5 ⭐{% else %}—{% endif %}</td>
+          <td>{% if u.mentor_certifie %}<span class="tag tag-green">🎓 Mentor Certifié IFRI</span>{% else %}—{% endif %}</td>
+          <td>
+            {% if u.mentor_certifie %}
+              <form method="POST" action="{{ url_for('admin.retirer_certification', user_id=u.id) }}" style="display:inline"><button class="btn btn-danger btn-sm">Retirer</button></form>
+            {% else %}
+              <form method="POST" action="{{ url_for('admin.certifier', user_id=u.id) }}" style="display:inline"><button class="btn btn-primary btn-sm">🎓 Certifier</button></form>
+            {% endif %}
+            {% if u.heures_validees() >= 20 and u.note_moyenne() and u.note_moyenne() >= 4 %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('admin.attestation', user_id=u.id) }}">📄 Attestation</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

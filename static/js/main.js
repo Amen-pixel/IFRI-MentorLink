@@ -1,4 +1,39 @@
 // IFRI MentorLink — Main JS
+
+// Thème clair/sombre : bouton ☀/🌙, choix mémorisé (localStorage)
+(function () {
+  function syncButtons() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.textContent = dark ? '☀️' : '🌙';
+      btn.setAttribute('aria-label', dark ? 'Passer en thème clair' : 'Passer en thème sombre');
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0B1120' : '#34136D');
+  }
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-theme-toggle]');
+    if (!btn) return;
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('mentorlink-theme', next); } catch (e) {}
+    syncButtons();
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncButtons);
+  } else {
+    syncButtons();
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (event) => {
+    try {
+      if (!localStorage.getItem('mentorlink-theme')) {
+        document.documentElement.dataset.theme = event.matches ? 'dark' : 'light';
+        syncButtons();
+      }
+    } catch (e) {}
+  });
+})();
+
 // Mobile sidebar toggle
 const sidebar = document.getElementById('sidebar');
 if (sidebar) {

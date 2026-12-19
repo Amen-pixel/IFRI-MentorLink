@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <script>
+    try {
+      var t = localStorage.getItem('mentorlink-theme');
+      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <meta name="theme-color" content="#34136D"/>
@@ -21,14 +29,15 @@
       justify-content: center; align-items: center; padding: 2rem;
     }
     .auth-card {
-      background: var(--white); width: 100%; max-width: 420px;
+      background: var(--bg-card); color: var(--text-main); width: 100%; max-width: 420px;
       border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-      overflow: hidden; border: 1.5px solid var(--gray-mid);
+      overflow: hidden; border: 1.5px solid var(--border-color);
     }
     .auth-header {
       background: var(--bg-card); padding: 1.75rem;
       text-align: center;
     }
+    .auth-body { background: var(--bg-card); color: var(--text-main); }
     .auth-logo {
       font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
       display: flex; align-items: center; justify-content: center; gap: 0.5rem;
@@ -55,7 +64,7 @@
     .back-home {
       display: inline-block;
       padding: 0.45rem 1.1rem 0.45rem 0.45rem;
-      background: var(--white); color: var(--violet-deep);
+      background: var(--bg-card); color: var(--text-main);
       border-radius: 999px; text-decoration: none;
       font-weight: 600; font-size: 0.88rem; line-height: 28px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
@@ -91,6 +100,7 @@
 
   <div class="auth-card" style="position:relative;z-index:1">
     <div class="auth-header">
+        <div style="display:flex;justify-content:flex-end;"><button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button></div>
       <div class="auth-logo">
         <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo IFRI MentorLink" class="app-logo-img" onerror="this.style.display='none'">
       </div>

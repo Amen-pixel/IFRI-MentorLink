@@ -26,7 +26,9 @@
       <div style="flex: 1; min-width: 200px;">
         <h1 style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; margin: 0;">
           {{ u.prenom }} {{ u.nom }}
+          {% if u.mentor_certifie %}<span class="badge-certifie" title="Mentor validé par l'administration IFRI">🎓 Mentor Certifié IFRI</span>{% endif %}
         </h1>
+        <div style="color:var(--text-soft);font-size:.85rem;margin-top:.3rem;">⏱️ {{ u.heures_validees() }} h de mentorat validées{% if u.note_moyenne() %} · ⭐ {{ u.note_moyenne() }}/5{% endif %}</div>
         <div style="color: var(--text-soft); font-size: 0.88rem; margin-top: 0.25rem;">
           {{ u.niveau }} — {{ u.filiere }}
         </div>

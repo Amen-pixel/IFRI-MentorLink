@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Modération des ressources — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">🛡️ Modération des ressources</div><a href="{{ url_for('ressources.liste') }}" class="btn btn-ghost">Banque UE</a></div>
+<div class="page-body">
+  {% if ressources %}
+    {% for r in ressources %}
+    <div class="card" style="margin-bottom:1rem;">
+      <span class="tag tag-orange">{{ types.get(r.type_ressource, r.type_ressource) }}</span>
+      <span class="tag tag-blue">{{ r.filiere }} · {{ r.niveau }}{% if r.semestre %} · {{ r.semestre }}{% endif %}</span>
+      <h3 style="margin:.6rem 0 .3rem;">{{ r.titre }}</h3>
+      <div style="color:var(--text-soft);font-size:.85rem;">{{ r.matiere }} — par {{ r.auteur.prenom }} {{ r.auteur.nom }}</div>
+      {% if r.description %}<p style="font-size:.88rem;margin-top:.4rem;">{{ r.description }}</p>{% endif %}
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;">
+        <a class="btn btn-ghost btn-sm" href="{{ r.fichier_url }}" target="_blank">👁 Voir le fichier</a>
+        <form method="POST" action="{{ url_for('ressources.valider', rid=r.id) }}" style="display:inline"><button class="btn btn-primary btn-sm">✅ Valider</button></form>
+        <form method="POST" action="{{ url_for('ressources.refuser', rid=r.id) }}" style="display:inline"><button class="btn btn-danger btn-sm">Refuser</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><div class="icon">✅</div><p>Aucune ressource en attente de validation.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

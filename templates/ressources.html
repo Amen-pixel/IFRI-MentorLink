@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Ressources UE — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📚 Banque de ressources UE</div>
+  <a href="{{ url_for('ressources.nouvelle') }}" class="btn btn-primary">+ Partager un document</a>
+</div>
+<div class="page-body">
+  <form method="GET" class="card" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1.25rem;">
+    <div class="form-group" style="flex:2;min-width:180px;margin:0">
+      <label>Rechercher (titre, matière…)</label>
+      <input name="q" value="{{ q }}" class="input-field" placeholder="Ex. Algorithmique, corrigé DS…">
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Filière</label>
+      <select name="filiere" class="input-field">
+        <option value="">Toutes</option>
+        {% for f in filieres %}<option value="{{ f }}" {% if filiere==f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Niveau</label>
+      <select name="niveau" class="input-field">
+        <option value="">Tous</option>
+        {% for n in ['L1','L2','L3','M1','M2'] %}<option value="{{ n }}" {% if niveau==n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Type</label>
+      <select name="type" class="input-field">
+        <option value="">Tous</option>
+        {% for k,v in types.items() %}<option value="{{ k }}" {% if type_r==k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Rechercher</button>
+  </form>
+
+  {% if current_user.is_moderator %}
+    <div class="alert alert-info">Tu es modérateur/certifié : <a href="{{ url_for('ressources.moderation') }}">valider les ressources en attente →</a></div>
+  {% endif %}
+
+  {% if ressources %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:1rem;">
+      {% for r in ressources %}
+      <div class="card">
+        <span class="tag tag-blue">{{ types.get(r.type_ressource, r.type_ressource) }}</span>
+        <span class="tag tag-orange">{{ r.filiere }} · {{ r.niveau }}{% if r.semestre %} · {{ r.semestre }}{% endif %}</span>
+        <h3 style="margin:.6rem 0 .3rem;">{{ r.titre }}</h3>
+        <div style="color:var(--text-soft);font-size:.85rem;">{{ r.matiere }}</div>
+        {% if r.description %}<p style="font-size:.85rem;margin-top:.4rem;">{{ r.description[:160] }}</p>{% endif %}
+        <div style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem;">
+          Par {{ r.auteur.prenom }} {{ r.auteur.nom }}{% if r.auteur.mentor_certifie %} · 🎓 Certifié{% endif %} · {{ r.telechargements or 0 }} téléchargement(s)
+        </div>
+        <a class="btn btn-primary btn-sm" style="margin-top:.7rem;" href="{{ url_for('ressources.telecharger', rid=r.id) }}">⬇ Télécharger</a>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><div class="icon">📭</div><p>Aucune ressource publiée pour ces critères.</p>
+    <a href="{{ url_for('ressources.nouvelle') }}" class="btn btn-primary" style="margin-top:1rem;">Partager la première ressource</a></div>
+  {% endif %}
+</div>
+{% endblock %}

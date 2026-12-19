@@ -29,7 +29,37 @@
       <div class="stat-icon stat-icon-orange">⭐</div>
       <div><div class="stat-num">{{ profil_pct }}%</div><div class="stat-label">Profil complété</div></div>
     </div>
+    <div class="stat-box">
+      <div class="stat-icon stat-icon-blue">📅</div>
+      <div><div class="stat-num">{{ seances_count or 0 }}</div><div class="stat-label">Séances</div></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-icon stat-icon-orange">⏱️</div>
+      <div><div class="stat-num">{{ current_user.heures_validees() }}h</div><div class="stat-label">Heures validées{% if current_user.note_moyenne() %} · ⭐ {{ current_user.note_moyenne() }}/5{% endif %}</div></div>
+    </div>
   </div>
+
+  {% if current_user.mentor_certifie %}
+  <div class="alert alert-success">🎓 <strong>Mentor Certifié IFRI</strong> — ton badge est visible sur ton profil public.
+    {% if current_user.heures_validees() >= 20 and current_user.note_moyenne() and current_user.note_moyenne() >= 4 %}
+      <a href="{{ url_for('admin.attestation', user_id=current_user.id) }}">📄 Télécharger mon attestation</a>
+    {% else %}
+      (Attestation téléchargeable à partir de 20 h validées avec une note ≥ 4/5)
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if notifications %}
+  <div class="card" style="margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:.7rem;">🔔 Notifications {% if nb_non_lues %}<span class="badge badge-red">{{ nb_non_lues }}</span>{% endif %}</h3>
+    {% for n in notifications %}
+      <div style="padding:.55rem 0;border-bottom:1px solid var(--border-color);{% if not n.lue %}font-weight:700;{% endif %}">
+        {{ n.titre }}{% if n.corps %}<div style="font-weight:400;color:var(--text-soft);font-size:.85rem;">{{ n.corps }}</div>{% endif %}
+        {% if n.lien %}<a href="{{ n.lien }}" style="font-size:.82rem;">Ouvrir →</a>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
 

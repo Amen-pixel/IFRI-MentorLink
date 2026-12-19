@@ -48,10 +48,55 @@ class User(UserMixin, db.Model):
     bio              = db.Column(db.Text, default=None)
     date_inscription = db.Column(db.DateTime, default=heure_benin)
     actif            = db.Column(db.Boolean, default=True)
+    # Rôles Phase 1 : etudiant (défaut), mentor_certifie (badge validé),
+    # moderateur (valide ressources/séances), admin (direction IFRI)
+    role             = db.Column(db.String(20), default="etudiant", nullable=False)
+    mentor_certifie  = db.Column(db.Boolean, default=False)
+    certifie_le      = db.Column(db.DateTime, default=None)
+    certifie_par     = db.Column(db.Integer, db.ForeignKey("users.id"), default=None)
+    matricule        = db.Column(db.String(30), default=None)
 
     competences    = db.relationship("UserCompetence", backref="user",   lazy="dynamic")
     disponibilites = db.relationship("Disponibilite",  backref="user",   lazy="dynamic")
     offres         = db.relationship("OffreMentorat",  backref="auteur", lazy="dynamic")
+    ressources     = db.relationship("RessourceUE",    backref="auteur", lazy="dynamic",
+                                     foreign_keys="RessourceUE.user_id")
+    seances_mentor = db.relationship("SeanceTutorat",  backref="mentor", lazy="dynamic",
+                                     foreign_keys="SeanceTutorat.mentor_id")
+    seances_mentore = db.relationship("SeanceTutorat", backref="mentore", lazy="dynamic",
+                                      foreign_keys="SeanceTutorat.mentore_id")
+    notifications  = db.relationship("Notification",   backref="destinataire", lazy="dynamic")
+
+    @property
+    def is_admin(self):
+        return self.role == "admin"
+
+    @property
+    def is_moderator(self):
+        return self.role in ("admin", "moderateur") or bool(self.mentor_certifie)
+
+    @property
+    def nom_complet(self):
+        return f"{self.prenom} {self.nom}".strip()
+
+    def heures_validees(self):
+        """Heures de mentorat des séances terminées et notées."""
+        total = (
+            db.session.query(db.func.coalesce(db.func.sum(SeanceTutorat.duree_minutes), 0))
+            .filter(SeanceTutorat.mentor_id == self.id,
+                    SeanceTutorat.statut == "terminee")
+            .scalar()
+        )
+        return round((total or 0) / 60.0, 1)
+
+    def note_moyenne(self):
+        val = (
+            db.session.query(db.func.avg(SeanceTutorat.note))
+            .filter(SeanceTutorat.mentor_id == self.id,
+                    SeanceTutorat.note.isnot(None))
+            .scalar()
+        )
+        return round(float(val), 1) if val is not None else None
 
     def maitrisees(self):
         return (
@@ -154,3 +199,68 @@ class Message(db.Model):
     date_envoi      = db.Column(db.DateTime, default=heure_benin)
 
     expediteur = db.relationship("User", foreign_keys=[expediteur_id])
+
+
+# ── Ressource UE (épreuves, corrigés, fiches) ────────────────
+class RessourceUE(db.Model):
+    __tablename__ = "ressources_ue"
+    id            = db.Column(db.Integer, primary_key=True)
+    titre         = db.Column(db.String(300), nullable=False)
+    description   = db.Column(db.Text, default=None)
+    filiere       = db.Column(db.String(20), nullable=False, default="GL")
+    niveau        = db.Column(db.String(10), nullable=False, default="L1")
+    semestre      = db.Column(db.String(20), default=None)
+    matiere       = db.Column(db.String(120), nullable=False)
+    type_ressource = db.Column(db.String(30), default="ancien_sujet")  # ancien_sujet|corrige|fiche|resume
+    fichier_url   = db.Column(db.String(500), nullable=False, default="")
+    fichier_nom   = db.Column(db.String(300), default=None)
+    user_id       = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    statut        = db.Column(db.String(20), default="en_attente", nullable=False)  # en_attente|validee|refusee
+    valide_par    = db.Column(db.Integer, db.ForeignKey("users.id"), default=None)
+    valide_le     = db.Column(db.DateTime, default=None)
+    date_creation = db.Column(db.DateTime, default=heure_benin)
+    telechargements = db.Column(db.Integer, default=0)
+
+
+# ── Séance de tutorat ────────────────────────────────────────
+class SeanceTutorat(db.Model):
+    __tablename__ = "seances_tutorat"
+    id            = db.Column(db.Integer, primary_key=True)
+    mentor_id     = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    mentore_id    = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), default=None)
+    titre         = db.Column(db.String(200), nullable=False)
+    description   = db.Column(db.Text, default=None)
+    date_debut    = db.Column(db.DateTime, nullable=False)
+    duree_minutes = db.Column(db.Integer, default=60)
+    mode          = db.Column(db.String(20), default="en_ligne", nullable=False)  # en_ligne|presentiel
+    lieu          = db.Column(db.String(200), default=None)
+    lien_visio    = db.Column(db.String(500), default=None)
+    statut        = db.Column(db.String(20), default="planifiee", nullable=False)  # planifiee|confirmee|terminee|annulee
+    note          = db.Column(db.Integer, default=None)  # 1..5, posée par le mentoré
+    objectif_atteint = db.Column(db.Boolean, default=None)
+    compte_rendu  = db.Column(db.Text, default=None)
+    date_creation = db.Column(db.DateTime, default=heure_benin)
+
+    competence = db.relationship("Competence", backref="seances")
+
+
+# ── Notification interne ─────────────────────────────────────
+class Notification(db.Model):
+    __tablename__ = "notifications"
+    id            = db.Column(db.Integer, primary_key=True)
+    user_id       = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    titre         = db.Column(db.String(200), nullable=False)
+    corps         = db.Column(db.Text, default=None)
+    lien          = db.Column(db.String(500), default=None)
+    lue           = db.Column(db.Boolean, default=False)
+    date_creation = db.Column(db.DateTime, default=heure_benin)
+
+
+def notifier(user_id, titre, corps=None, lien=None):
+    """Crée une notification interne (affichée dans le tableau de bord)."""
+    if not user_id:
+        return None
+    notif = Notification(user_id=user_id, titre=titre, corps=corps, lien=lien)
+    db.session.add(notif)
+    return notif

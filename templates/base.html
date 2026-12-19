@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <script>
+    try {
+      var t = localStorage.getItem('mentorlink-theme');
+      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <meta name="theme-color" content="#34136D"/>
@@ -97,6 +104,23 @@
         <img src="{{ url_for('static', filename='img/messages.png') }}" class="nav-icon" alt="Messages">
         <span>Messages</span>
       </a>
+
+      <a href="{{ url_for('ressources.liste') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('ressources.') %}active{% endif %}">
+        <span class="nav-emoji" aria-hidden="true">📚</span><span>Ressources UE</span>
+      </a>
+
+      <a href="{{ url_for('seances.liste') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('seances.') %}active{% endif %}">
+        <span class="nav-emoji" aria-hidden="true">📅</span><span>Séances</span>
+      </a>
+
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.tableau_de_bord') }}"
+         class="nav-item {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">
+        <span class="nav-emoji" aria-hidden="true">🛡️</span><span>Administration</span>
+      </a>
+      {% endif %}
     </nav>
 
     <!-- UTILISATEUR -->
@@ -119,9 +143,12 @@
         </div>
       </div>
 
-      <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm" style="width: 100%; margin-top: 0.75rem; justify-content: center;">
-        🚪 Déconnexion
-      </a>
+      <div style="display:flex;gap:.5rem;align-items:center;margin-top:.75rem;">
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;">
+          🚪 Déconnexion
+        </a>
+      </div>
     </div>
 
   </aside>

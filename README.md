@@ -1,4 +1,13 @@
 # 🎓 IFRI MentorLink 
+## Nouveautés Phase 1 — pilotage IFRI, ressources, séances
+
+- **Thème clair/sombre** : bouton ☀/🌙 partout (menu connecté + pages publiques), choix mémorisé et respect de la préférence système.
+- **Administration & statistiques** (`/admin`, rôle admin) : inscrits par filière/niveau, demandes de mentorat et matières les plus difficiles, séances, **exports PDF/Excel en un clic**, badges **« Mentor Certifié IFRI »** accordés/retirés par l’admin.
+- **Banque de ressources UE** (`/ressources`) : anciennes épreuves, corrigés et fiches par filière/niveau/semestre/matière, recherche instantanée, contribution modérée (validation admin ou mentor certifié).
+- **Séances de tutorat** (`/seances`) : agenda sur les disponibilités, lien **Jitsi Meet** généré automatiquement pour le en-ligne, compte-rendu et évaluation 1–5 étoiles par le mentoré.
+- **Réputation & attestations** : compteur d’heures validées et note moyenne affichés sur le profil ; **attestation PDF avec QR Code de vérification** téléchargeable à partir de 20 h validées avec une note ≥ 4/5 (page publique `/verifier/<code>`).
+- **Sécurité** : limitation des tentatives de connexion/inscription (rate-limiting mémoire), notifications internes (tableau de bord). *Phase 2 prévue* : e-mails Brevo/Resend, bot Telegram/WhatsApp, stockage R2, CI/CD + Docker.
+
 ## PWA et base PostgreSQL (Neon)
 
 - **Application installable (PWA)** sur téléphone et ordinateur (Chrome/Edge/Brave) : manifest, icônes générées depuis le logo, service worker prudent (jamais de cache sur les conversations/messages/API), bouton « Installer IFRI MentorLink » bien visible uniquement sur la page d’accueil. Zoom utilisateur verrouillé façon application native.

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Mes séances — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">📅 Mes séances de tutorat</div><a href="{{ url_for('seances.nouvelle') }}" class="btn btn-primary">+ Planifier une séance</a></div>
+<div class="page-body">
+  {% macro carte(s) %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+      <div>
+        <span class="tag {% if s.statut=='terminee' %}tag-green{% elif s.statut=='annulee' %}tag-red{% else %}tag-blue{% endif %}">{{ s.statut }}</span>
+        <h3 style="margin:.5rem 0 .25rem;">{{ s.titre }}</h3>
+        <div style="font-size:.88rem;color:var(--text-soft);">
+          {{ s.date_debut.strftime('%d/%m/%Y à %H:%M') }} · {{ s.duree_minutes }} min ·
+          {{ 'En ligne' if s.mode=='en_ligne' else 'Présentiel' }}{% if s.lieu %} — {{ s.lieu }}{% endif %}
+          <br>Mentor : {{ s.mentor.prenom }} {{ s.mentor.nom }}{% if s.mentor.mentor_certifie %} 🎓{% endif %} · Mentoré : {{ s.mentore.prenom }} {{ s.mentore.nom }}
+          {% if s.competence %} · {{ s.competence.nom }}{% endif %}
+        </div>
+        {% if s.description %}<p style="font-size:.88rem;margin-top:.4rem;">{{ s.description }}</p>{% endif %}
+        {% if s.lien_visio %}<div style="margin-top:.5rem;"><a class="btn btn-primary btn-sm" href="{{ s.lien_visio }}" target="_blank" rel="noopener">🎥 Rejoindre la visio (Jitsi)</a></div>{% endif %}
+        {% if s.statut == 'terminee' %}
+          <div style="font-size:.85rem;margin-top:.5rem;">
+            {% if s.note %}⭐ Note : <strong>{{ s.note }}/5</strong>{% endif %}
+            {% if s.objectif_atteint is not none %} · Objectif {% if s.objectif_atteint %}atteint ✅{% else %}non atteint{% endif %}{% endif %}
+          </div>
+          {% if s.compte_rendu %}<p style="font-size:.85rem;margin-top:.3rem;">📝 {{ s.compte_rendu }}</p>{% endif %}
+        {% endif %}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.45rem;min-width:170px;">
+        {% if s.statut in ['planifiee','confirmee'] %}
+          <form method="POST" action="{{ url_for('seances.terminer', sid=s.id) }}">
+            <input type="hidden" name="compte_rendu" value="">
+            <button class="btn btn-outline btn-sm" style="width:100%;">Marquer terminée</button>
+          </form>
+          {% if current_user.id == s.mentore_id %}
+          <form method="POST" action="{{ url_for('seances.noter', sid=s.id) }}" class="card-flat" style="padding:.7rem;">
+            <div style="font-weight:700;font-size:.82rem;margin-bottom:.35rem;">⭐ Noter la séance</div>
+            <select name="note" class="input-field" required><option value="">Note…</option>{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }}/5</option>{% endfor %}</select>
+            <label style="display:flex;gap:.4rem;align-items:center;font-size:.82rem;margin:.5rem 0;"><input type="checkbox" name="objectif_atteint" value="1"> Objectif atteint</label>
+            <textarea name="compte_rendu" class="input-field" rows="2" placeholder="Petit compte-rendu (optionnel)"></textarea>
+            <button class="btn btn-primary btn-sm" style="margin-top:.5rem;width:100%;">Valider</button>
+          </form>
+          {% endif %}
+          <form method="POST" action="{{ url_for('seances.annuler', sid=s.id) }}"><button class="btn btn-danger btn-sm" style="width:100%;">Annuler</button></form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endmacro %}
+
+  <h2 style="margin-bottom:.8rem;">⏭️ Prochaines séances</h2>
+  {% if prochaines %}{% for s in prochaines %}{{ carte(s) }}{% endfor %}{% else %}<div class="empty-state"><div class="icon">📅</div><p>Aucune séance à venir.</p></div>{% endif %}
+
+  <h2 style="margin:1.5rem 0 .8rem;">🎓 Comme mentor</h2>
+  {% if comme_mentor %}{% for s in comme_mentor %}{{ carte(s) }}{% endfor %}{% else %}<p style="color:var(--text-soft);">Aucune séance en tant que mentor.</p>{% endif %}
+
+  <h2 style="margin:1.5rem 0 .8rem;">🙋 Comme mentoré</h2>
+  {% if comme_mentore %}{% for s in comme_mentore %}{{ carte(s) }}{% endfor %}{% else %}<p style="color:var(--text-soft);">Aucune séance en tant que mentoré.</p></div>{% endif %}
+</div>
+{% endblock %}

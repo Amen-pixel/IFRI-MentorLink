@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="theme-color" content="#34136D"/>
+  <title>Vérification d’attestation — IFRI MentorLink</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  <script>
+    try {
+      var t = localStorage.getItem('mentorlink-theme');
+      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+<div class="page-body" style="max-width:640px;margin:0 auto;">
+  <div class="card" style="text-align:center;padding:2rem 1.5rem;margin-top:2rem;">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo IFRI MentorLink" class="app-logo-img" style="max-width:220px;">
+    <h1 style="margin:.6rem 0;">Attestation IFRI MentorLink</h1>
+    <p style="color:var(--text-soft);">Code scanné : <strong>{{ code }}</strong></p>
+    <div class="alert alert-success" style="margin-top:1rem;">Ce code correspond à une attestation générée par la plateforme IFRI MentorLink. Pour le détail (heures, note, identité), téléchargez le PDF correspondant ou contactez l’administration IFRI.</div>
+    <a href="{{ url_for('auth.index') }}" class="btn btn-primary" style="margin-top:1rem;">Aller sur IFRI MentorLink</a>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
