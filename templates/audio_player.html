@@ -4,37 +4,43 @@
     <meta charset="UTF-8">
 </head>
 <body style="margin:0;background:transparent;">
-    <audio id="persistent-audio" loop autoplay>
+    <audio id="persistent-audio" loop>
         <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
     </audio>
     <script>
         const audio = document.getElementById('persistent-audio');
         
-        // Recevoir les ordres du site principal (parent)
-        window.addEventListener('message', (event) => {
-            if (event.data.action === 'play') {
-                audio.play().catch(e => console.log("Autoplay bloqué:", e));
-            } else if (event.data.action === 'pause') {
-                audio.pause();
-            } else if (event.data.action === 'sync-time') {
-                audio.currentTime = event.data.time;
-            }
-        });
+        // Restaurer le temps stocké dès le chargement de l'iframe
+        const savedTime = sessionStorage.getItem('mentorlink-audio-time');
+        if (savedTime) {
+            audio.currentTime = parseFloat(savedTime);
+        }
 
-        // Envoyer la position actuelle au parent régulièrement
+        const isPlaying = sessionStorage.getItem('mentorlink-audio-playing') === 'true';
+        if (isPlaying) {
+            audio.play().catch(e => console.log("Autoplay bloqué:", e));
+        }
+
+        // Sauvegarder la position en continu
         setInterval(() => {
             if (!audio.paused) {
+                sessionStorage.setItem('mentorlink-audio-time', audio.currentTime);
                 window.parent.postMessage({
                     type: 'audio-status',
                     currentTime: audio.currentTime,
-                    paused: audio.paused
+                    playing: true
                 }, '*');
             }
-        }, 500);
+        }, 200);
 
-        // Au chargement, informer le parent
-        audio.onplay = () => window.parent.postMessage({ type: 'audio-status', playing: true }, '*');
-        audio.onpause = () => window.parent.postMessage({ type: 'audio-status', playing: false }, '*');
+        // Recevoir les ordres du site principal
+        window.addEventListener('message', (event) => {
+            if (event.data.action === 'play') {
+                audio.play().catch(e => console.log("Play error:", e));
+            } else if (event.data.action === 'pause') {
+                audio.pause();
+            }
+        });
     </script>
 </body>
 </html>
