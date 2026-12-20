@@ -7,7 +7,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
-from models import db, RessourceUE, notifier
+from models import db, RessourceUE, User, notifier
 from storage import envoyer_fichier, TAILLE_MAX, url_livraison
 
 ressources_bp = Blueprint("ressources", __name__)
@@ -113,6 +113,14 @@ def nouvelle():
             statut="en_attente",
         )
         db.session.add(r)
+        notifier(current_user.id, "Ressource envoyée 📚",
+                 f"« {titre} » est en attente de validation. Tu seras prévenu dès sa publication.",
+                 url_for("ressources.liste"))
+        for _modo in User.query.filter(User.role.in_(["admin", "moderateur"])).all():
+            if _modo.id != current_user.id:
+                notifier(_modo.id, "Nouvelle ressource à valider 📥",
+                         f"« {titre} » attend ta validation dans la banque UE.",
+                         url_for("ressources.moderation"))
         db.session.commit()
         flash("Ressource envoyée ! Elle sera publiée après validation.", "success")
         return redirect(url_for("ressources.liste"))

@@ -17,6 +17,38 @@ def _lien_jitsi(titre):
     return f"https://meet.jit.si/ifri-mentorlink-{slug}-{secrets.token_hex(3)}"
 
 
+def _fin_seance(s):
+    return s.date_debut + timedelta(minutes=s.duree_minutes or 60)
+
+
+def _conflit_horaire(mentor_id, mentore_id, debut, duree_minutes):
+    """Anti-chevauchement façon agenda pro : une séance ne peut pas
+    en croiser une autre **pour le mentor OU pour le mentoré** dès que
+    les intervalles [début, fin) se recouvrent — même si l'autre séance
+    a commencé avant (ex. 10h00 + 300 min bloque encore à 10h16).
+    Les séances annulées ne bloquent pas. Retourne la séance en
+    conflit (la plus proche) ou None. Les bornes qui se touchent
+    exactement (fin = début de l'autre) ne sont PAS un conflit."""
+    fin = debut + timedelta(minutes=duree_minutes)
+    participants = {mentor_id, mentore_id}
+    candidates = (
+        SeanceTutorat.query
+        .filter(
+            SeanceTutorat.statut.in_(["planifiee", "confirmee"]),
+            SeanceTutorat.date_debut < fin,
+            SeanceTutorat.date_debut >= debut - timedelta(days=2),
+            db.or_(SeanceTutorat.mentor_id.in_(participants),
+                   SeanceTutorat.mentore_id.in_(participants)),
+        )
+        .order_by(SeanceTutorat.date_debut)
+        .all()
+    )
+    for s in candidates:
+        if s.date_debut < fin and _fin_seance(s) > debut:
+            return s
+    return None
+
+
 @seances_bp.route("/seances")
 @login_required
 def liste():
@@ -47,8 +79,33 @@ def nouvelle():
         debut_raw = request.form.get("date_debut", "")
         try:
             debut = datetime.strptime(debut_raw, "%Y-%m-%dT%H:%M")
+            duree = int(request.form.get("duree_minutes") or 60)
         except Exception:
-            flash("Date/heure invalide.", "danger")
+            flash("Date/heure ou durée invalide.", "danger")
+            return redirect(url_for("seances.nouvelle"))
+        if duree < 15 or duree > 480:
+            flash("Durée invalide : choisis entre 15 minutes et 8 heures.", "danger")
+            return redirect(url_for("seances.nouvelle"))
+
+        # Anti-chevauchement : ni le mentor ni le mentoré ne peuvent avoir
+        # deux séances qui se recouvrent dans le temps.
+        conflit = _conflit_horaire(mentor_id, mentore_id, debut, duree)
+        if conflit is not None:
+            qui_ids = [uid for uid in (conflit.mentor_id, conflit.mentore_id)
+                       if uid in (mentor_id, mentore_id)]
+            noms = []
+            for uid in qui_ids:
+                u = User.query.get(uid)
+                if u:
+                    noms.append(f"{u.prenom} {u.nom}")
+            flash(
+                f"⛔ Conflit d'horaire : {' et '.join(noms) or 'un participant'} "
+                f"est déjà occupé le {conflit.date_debut.strftime('%d/%m/%Y')} "
+                f"de {conflit.date_debut.strftime('%H:%M')} à "
+                f"{_fin_seance(conflit).strftime('%H:%M')} "
+                f"(« {conflit.titre} »). Choisis un autre horaire.",
+                "danger",
+            )
             return redirect(url_for("seances.nouvelle"))
 
         mode = request.form.get("mode") or "en_ligne"
@@ -60,7 +117,7 @@ def nouvelle():
             titre=(request.form.get("titre") or "Séance de tutorat").strip(),
             description=(request.form.get("description") or "").strip() or None,
             date_debut=debut,
-            duree_minutes=int(request.form.get("duree_minutes") or 60),
+            duree_minutes=duree,
             mode=mode,
             lieu=(request.form.get("lieu") or "").strip() or None,
             lien_visio=lien,
@@ -76,6 +133,12 @@ def nouvelle():
         autre = mentore_id if mentor_id == current_user.id else mentor_id
         notifier(autre, "Nouvelle séance planifiée 📅",
                  f"« {seance.titre} » le {debut.strftime('%d/%m/%Y à %H:%M')}" + (f" — {lien}" if lien else ""),
+                 url_for("seances.liste"))
+        _autre_u = User.query.get(autre)
+        notifier(current_user.id, "Séance planifiée par toi ✅",
+                 f"« {seance.titre} » le {debut.strftime('%d/%m/%Y à %H:%M')}"
+                 + (f" avec {_autre_u.prenom} {_autre_u.nom}" if _autre_u else "")
+                 + (f" — {lien}" if lien else ""),
                  url_for("seances.liste"))
         db.session.commit()
         flash("Séance planifiée ! Le lien de visio est prêt dans la séance." if lien else "Séance planifiée.", "success")
@@ -97,6 +160,10 @@ def terminer(sid):
         if note and 1 <= note <= 5:
             s.note = note
         s.objectif_atteint = request.form.get("objectif_atteint") == "1"
+    autre = s.mentore_id if current_user.id == s.mentor_id else s.mentor_id
+    notifier(autre, "Séance terminée ✅",
+             f"« {s.titre} » est marquée comme terminée.",
+             url_for("seances.liste"))
     db.session.commit()
     flash("Séance terminée. Merci !", "success")
     return redirect(url_for("seances.liste"))

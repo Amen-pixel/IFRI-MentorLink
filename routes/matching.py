@@ -4,7 +4,7 @@ routes/matching.py — Suggestions de matching, offres, contact
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from models import db
-from models import User, OffreMentorat, Competence, Match
+from models import User, OffreMentorat, Competence, Match, notifier
 from algo_matching import proposer_matchs, calculer_score
 
 matching_bp = Blueprint("matching", __name__)
@@ -37,6 +37,9 @@ def contacter(mentor_id):
             score=score,
             statut="propose"
         ))
+        notifier(mentor.id, "Nouveau match 🎯",
+                 f"{current_user.prenom} {current_user.nom} veut démarrer un mentorat avec toi (compatibilité {int(score)}%).",
+                 url_for("messages.liste"))
         db.session.commit()
 
     return redirect(url_for("messages.ouvrir_conversation", user_id=mentor.id))

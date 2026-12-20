@@ -4,7 +4,7 @@
 <div class="page-header"><div class="page-title">📅 Planifier une séance</div><a href="{{ url_for('seances.liste') }}" class="btn btn-ghost">← Mes séances</a></div>
 <div class="page-body" style="max-width:720px;">
   <form method="POST" class="card">
-    <div class="alert alert-info">En mode en ligne, un lien Jitsi Meet gratuit est généré automatiquement pour la séance.</div>
+    <div class="alert alert-info">En mode en ligne, un lien Jitsi Meet gratuit est généré automatiquement pour la séance.<br>⚠️ Planning protégé : ni le mentor ni le mentoré ne peuvent avoir deux séances qui se chevauchent — un conflit d'horaire bloque la planification.</div>
     <div class="form-group"><label>Titre de la séance *</label><input name="titre" class="input-field" required placeholder="Ex. Séance Algorithmique — boucles et récursivité"></div>
     <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
       <div class="form-group"><label>Je suis le mentoré, je choisis le mentor</label>
@@ -20,7 +20,7 @@
     </div>
     <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
       <div class="form-group"><label>Date et heure *</label><input type="datetime-local" name="date_debut" class="input-field" required></div>
-      <div class="form-group"><label>Durée (minutes)</label><input type="number" name="duree_minutes" class="input-field" value="60" min="15" step="15"></div>
+      <div class="form-group"><label>Durée (minutes, 15 à 480)</label><input type="number" name="duree_minutes" class="input-field" value="60" min="15" max="480" step="15"></div>
     </div>
     <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
       <div class="form-group"><label>Mode</label>

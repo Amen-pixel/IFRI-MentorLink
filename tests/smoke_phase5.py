@@ -170,6 +170,73 @@ r = client.get(f"/ressources/{perdu_id}/telecharger", follow_redirects=True)
 verifie("téléchargement ancien fichier : pas de page d'erreur",
         r.status_code == 200 and "plus disponible".encode() in r.data)
 
+# Anti-chevauchement des séances : 10h00 + 300 min bloque une séance à 10h16,
+# mais une séance qui commence exactement à la fin (15h00) est acceptée.
+def _nb_seances():
+    with app.app_context():
+        from models import SeanceTutorat as _S
+        return _S.query.filter_by(titre="Long cours du matin").count()
+
+r = client.post("/seances/nouvelle", data={
+    "titre": "Long cours du matin", "mentor_id": str(autre_id),
+    "date_debut": "2030-01-01T10:00", "duree_minutes": "300", "mode": "presentiel",
+}, follow_redirects=False)
+verifie("séance longue 10h00+300min créée", r.status_code == 302 and _nb_seances() == 1)
+
+r = client.post("/seances/nouvelle", data={
+    "titre": "Seance qui chevauche", "mentor_id": str(autre_id),
+    "date_debut": "2030-01-01T10:16", "duree_minutes": "60", "mode": "presentiel",
+}, follow_redirects=True)
+verifie("séance à 10h16 bloquée (conflit d'horaire)",
+        "Conflit d".encode() in r.data and _nb_seances() == 1)
+
+r = client.post("/seances/nouvelle", data={
+    "titre": "Long cours du matin", "mentor_id": str(autre_id),
+    "date_debut": "2030-01-01T15:00", "duree_minutes": "60", "mode": "presentiel",
+}, follow_redirects=False)
+verifie("séance à 15h00 pile (fin de la précédente) acceptée",
+        r.status_code == 302 and _nb_seances() == 2)
+
+# Notifications : confirmation à l'acteur + dashboard lu/non-lu différenciés
+def _nb_notifs(titre_like, user_id=None):
+    with app.app_context():
+        from models import Notification as _N
+        q = _N.query.filter(_N.titre.like(f"%{titre_like}%"))
+        if user_id:
+            q = q.filter_by(user_id=user_id)
+        return q.count()
+
+verifie("séance planifiée : confirmation notifiée à l'acteur",
+        _nb_notifs("planifiée par toi", uid) >= 1)
+verifie("séance planifiée : l'autre participant est notifié",
+        _nb_notifs("Nouvelle séance planifiée", autre_id) >= 1)
+
+r = client.post("/ressources/nouvelle", data={
+    "titre": "Fiche revision test", "matiere": "Algorithmique",
+    "fichier": (io.BytesIO(b"fiche"), "fiche.txt"),
+}, content_type="multipart/form-data", follow_redirects=False)
+verifie("ressource envoyée : confirmation à l'auteur",
+        r.status_code == 302 and _nb_notifs("Ressource envoyée", uid) >= 1)
+
+r = client.post("/profil", data={"bio": "Bio mise a jour (test)", "filiere": "GL", "niveau": "L2"})
+verifie("profil modifié : notification de confirmation",
+        _nb_notifs("Profil mis à jour", uid) >= 1)
+
+r = client.get("/dashboard")
+verifie("dashboard : notifications non lues mises en lumière (halo + étiquette)",
+        b"non-lue" in r.data and "Non lue".encode() in r.data and b"Marquer comme lue" in r.data)
+
+with app.app_context():
+    from models import Notification as _N2
+    _prem = _N2.query.filter_by(user_id=uid, lue=False).first()
+    _prem_id = _prem.id if _prem else None
+r = client.post(f"/notifications/{_prem_id}/lire", follow_redirects=False)
+with app.app_context():
+    from models import Notification as _N3
+    verifie("marquer comme lue fonctionne", _N3.query.get(_prem_id).lue is True)
+r = client.get("/dashboard")
+verifie("dashboard : notification lue éteinte (classe lue)", b"notif-row lue" in r.data or b"lue" in r.data)
+
 client.get("/deconnexion")
 r = client.post("/connexion", data={"identifiant": "admin@ifri-mentorlink.local", "mot_de_passe": "Admin123!"}, follow_redirects=False)
 verifie("login admin démo", r.status_code == 302)

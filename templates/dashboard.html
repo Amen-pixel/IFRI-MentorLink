@@ -51,11 +51,19 @@
 
   {% if notifications %}
   <div class="card" style="margin-bottom:1.5rem;">
-    <h3 style="margin-bottom:.7rem;">🔔 Notifications {% if nb_non_lues %}<span class="badge badge-red">{{ nb_non_lues }}</span>{% endif %}</h3>
+    <h3 style="margin-bottom:.7rem;">🔔 Notifications {% if nb_non_lues %}<span class="badge badge-red">{{ nb_non_lues }} non lue(s)</span>{% endif %}</h3>
     {% for n in notifications %}
-      <div style="padding:.55rem 0;border-bottom:1px solid var(--border-color);{% if not n.lue %}font-weight:700;{% endif %}">
-        {{ n.titre }}{% if n.corps %}<div style="font-weight:400;color:var(--text-soft);font-size:.85rem;">{{ n.corps }}</div>{% endif %}
-        {% if n.lien %}<a href="{{ n.lien }}" style="font-size:.82rem;">Ouvrir →</a>{% endif %}
+      <div class="notif-row {% if n.lue %}lue{% else %}non-lue{% endif %}">
+        <span class="notif-dot" aria-hidden="true"></span>
+        <div class="notif-main">
+          <div class="notif-titre">{{ n.titre }}</div>
+          {% if n.corps %}<div class="notif-corps">{{ n.corps }}</div>{% endif %}
+          <div class="notif-actions">
+            {% if n.lien %}<form method="POST" action="{{ url_for('profil.marquer_notification_lue', nid=n.id) }}"><input type="hidden" name="ouvrir" value="1"><button type="submit" class="notif-marquer">Ouvrir →</button></form>{% endif %}
+            {% if not n.lue %}<form method="POST" action="{{ url_for('profil.marquer_notification_lue', nid=n.id) }}"><button type="submit" class="notif-marquer">✓ Marquer comme lue</button></form>{% endif %}
+          </div>
+        </div>
+        <span class="notif-etat {% if n.lue %}lue{% else %}non-lue{% endif %}">{% if n.lue %}✓ Lue{% else %}● Non lue{% endif %}</span>
       </div>
     {% endfor %}
   </div>

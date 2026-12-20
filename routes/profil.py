@@ -72,6 +72,9 @@ def profil():
                     heure_fin=time(*map(int,f.split(":")))))
             except: pass
             
+        notifier(current_user.id, "Profil mis à jour ✅",
+                 "Tes informations ont bien été enregistrées.",
+                 url_for("profil.profil"))
         db.session.commit()
         flash("Profil mis à jour avec succès.", "success")
         return redirect(url_for("profil.profil"))
@@ -80,6 +83,22 @@ def profil():
     lac_ids  = {uc.competence_id for uc in current_user.competences.filter_by(type="lacune")}
     return render_template("profil.html", competences=toutes, maitrisees_ids=mait_ids,
                            lacunes_ids=lac_ids, dispos=current_user.disponibilites.all())
+
+@profil_bp.route("/notifications/<int:nid>/lire", methods=["POST"])
+@login_required
+def marquer_notification_lue(nid):
+    """Marque une notification comme lue ; « Ouvrir » suit ensuite son lien."""
+    n = db.get_or_404(Notification, nid)
+    if n.user_id != current_user.id:
+        flash("Action non autorisée.", "danger")
+        return redirect(url_for("profil.dashboard"))
+    n.lue = True
+    db.session.commit()
+    lien = n.lien or ""
+    if request.form.get("ouvrir") == "1" and lien.startswith("/") and not lien.startswith("//"):
+        return redirect(lien)
+    return redirect(url_for("profil.dashboard"))
+
 
 @profil_bp.route("/offre/nouvelle", methods=["GET","POST"])
 @login_required
@@ -93,6 +112,9 @@ def nouvelle_offre():
             format=request.form.get("format"),
             description=request.form.get("description","").strip() or None
         ))
+        notifier(current_user.id, "Offre publiée 📋",
+                 "Ton offre/demande est maintenant visible par les autres étudiants.",
+                 url_for("matching.liste_offres"))
         db.session.commit()
         flash("Offre publiée.", "success")
         return redirect(url_for("profil.dashboard"))
@@ -106,6 +128,9 @@ def supprimer_offre(offre_id):
         flash("Action non autorisée.", "danger")
         return redirect(url_for("profil.dashboard"))
     offre.active = False
+    notifier(current_user.id, "Offre supprimée",
+             "Ton offre/demande a été retirée.",
+             url_for("profil.dashboard"))
     db.session.commit()
     flash("Offre supprimée.", "info")
     return redirect(url_for("profil.dashboard"))
