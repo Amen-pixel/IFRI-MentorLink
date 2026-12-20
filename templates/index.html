@@ -668,6 +668,16 @@
         btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
       }
 
+      // Tenter de lancer la musique dès l'ouverture de la page d'accueil
+      audio.play().then(() => {
+        isPlaying = true;
+        updateBtn(true);
+      }).catch(err => {
+        console.log("Autoplay bloqué par le navigateur (interaction requise) :", err);
+        isPlaying = false;
+        updateBtn(false);
+      });
+
       btn.addEventListener('click', () => {
         if (audio.paused) {
           audio.play().then(() => {
