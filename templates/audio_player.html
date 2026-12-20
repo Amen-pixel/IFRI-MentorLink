@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+</head>
+<body style="margin:0;background:transparent;">
+    <audio id="persistent-audio" loop autoplay>
+        <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
+    </audio>
+    <script>
+        const audio = document.getElementById('persistent-audio');
+        
+        // Recevoir les ordres du site principal (parent)
+        window.addEventListener('message', (event) => {
+            if (event.data.action === 'play') {
+                audio.play().catch(e => console.log("Autoplay bloqué:", e));
+            } else if (event.data.action === 'pause') {
+                audio.pause();
+            } else if (event.data.action === 'sync-time') {
+                audio.currentTime = event.data.time;
+            }
+        });
+
+        // Envoyer la position actuelle au parent régulièrement
+        setInterval(() => {
+            if (!audio.paused) {
+                window.parent.postMessage({
+                    type: 'audio-status',
+                    currentTime: audio.currentTime,
+                    paused: audio.paused
+                }, '*');
+            }
+        }, 500);
+
+        // Au chargement, informer le parent
+        audio.onplay = () => window.parent.postMessage({ type: 'audio-status', playing: true }, '*');
+        audio.onpause = () => window.parent.postMessage({ type: 'audio-status', playing: false }, '*');
+    </script>
+</body>
+</html>

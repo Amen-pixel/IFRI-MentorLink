@@ -65,6 +65,12 @@ def create_app():
         # aucun réglage spécial nécessaire pour le pooler Neon/PgBouncer.
         app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {}
 
+
+    @app.get("/audio-player")
+    def audio_player():
+        from flask import render_template
+        return render_template("audio_player.html")
+
     @app.get("/health")
     def health():
         return jsonify({"status": "ok", "service": "ifri-mentorlink"})

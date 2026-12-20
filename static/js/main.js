@@ -91,71 +91,59 @@ if (sidebar) {
 })();
 
 
-// --- Gestion de la musique de fond continue (Zéro coupure inter-pages) ---
+
+// --- Gestion de la musique de fond par Iframe invisible (Zéro coupure 100% linéaire) ---
 (function () {
-  let audio = document.getElementById('bg-audio');
-  
-  // Si l'élément audio n'existe pas sur la page actuelle, on le crée dynamiquement pour persister
-  if (!audio) {
-    audio = document.createElement('audio');
-    audio.id = 'bg-audio';
-    audio.loop = true;
-    audio.preload = 'auto';
-    const source = document.createElement('source');
-    source.src = '/static/audio/background-music.mp3';
-    source.type = 'audio/mpeg';
-    audio.appendChild(source);
-    document.body.appendChild(audio);
-  }
-
-  // Restaurer le temps et l'état
-  const savedTime = sessionStorage.getItem('mentorlink-audio-time');
-  if (savedTime) {
-    audio.currentTime = parseFloat(savedTime);
-  }
-
-  const isPlaying = sessionStorage.getItem('mentorlink-audio-playing') === 'true';
-
-  function updateAllButtons(playing) {
-    document.querySelectorAll('#musicToggleBtn').forEach(btn => {
-      btn.textContent = playing ? '🎵' : '🔇';
-      btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
-      btn.title = playing ? 'Couper la musique' : 'Activer la musique';
-    });
-  }
-
-  if (isPlaying) {
-    audio.play().then(() => {
-      updateAllButtons(true);
-    }).catch(err => {
-      console.log("Autoplay bloqué :", err);
-      updateAllButtons(false);
-    });
-  } else {
-    updateAllButtons(false);
-  }
-
-  // Sauvegarder la position en continu dans sessionStorage (disparait à la fermeture de l'onglet, garde la lecture fluide)
-  setInterval(() => {
-    if (!audio.paused) {
-      sessionStorage.setItem('mentorlink-audio-time', audio.currentTime);
+    let iframe = document.getElementById('persistent-audio-frame');
+    if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'persistent-audio-frame';
+        iframe.src = '/audio-player';
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
     }
-  }, 500);
 
-  // Gérer les clics sur tous les boutons musique présents sur la page (accueil ou autre)
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('#musicToggleBtn');
-    if (!btn) return;
-    
-    if (audio.paused) {
-      audio.play().then(() => {
-        sessionStorage.setItem('mentorlink-audio-playing', 'true');
+    let isPlaying = sessionStorage.getItem('mentorlink-audio-playing') === 'true';
+
+    function updateAllButtons(playing) {
+        document.querySelectorAll('#musicToggleBtn').forEach(btn => {
+            btn.textContent = playing ? '🎵' : '🔇';
+            btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
+            btn.title = playing ? 'Couper la musique' : 'Activer la musique';
+        });
+    }
+
+    // Écouter les messages de l'iframe audio
+    window.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'audio-status') {
+            if (event.data.currentTime !== undefined) {
+                sessionStorage.setItem('mentorlink-audio-time', event.data.currentTime);
+            }
+            if (event.data.playing !== undefined) {
+                updateAllButtons(event.data.playing);
+            }
+        }
+    });
+
+    // Restaurer l'état au chargement de la page
+    if (isPlaying && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ action: 'play' }, '*');
         updateAllButtons(true);
-      }).catch(err => alert("Impossible de lancer la lecture audio : " + err));
     } else {
-      audio.pause();
-      sessionStorage.setItem('mentorlink-audio-playing', 'false');
-      updateAllButtons(false);
+        updateAllButtons(false);
     }
-  });
+
+    // Gérer les clics sur les boutons mute/unmute
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('#musicToggleBtn');
+        if (!btn) return;
+
+        isPlaying = !isPlaying;
+        sessionStorage.setItem('mentorlink-audio-playing', isPlaying ? 'true' : 'false');
+        updateAllButtons(isPlaying);
+
+        if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({ action: isPlaying ? 'play' : 'pause' }, '*');
+        }
+    });
 })();
