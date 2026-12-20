@@ -90,51 +90,72 @@ if (sidebar) {
   });
 })();
 
-// --- Gestion de la musique de fond continue ---
-(function () {
-  const audio = document.getElementById('bg-audio');
-  const btn = document.getElementById('musicToggleBtn');
-  if (!audio || !btn) return;
 
-  const savedTime = localStorage.getItem('mentorlink-audio-time');
+// --- Gestion de la musique de fond continue (Zéro coupure inter-pages) ---
+(function () {
+  let audio = document.getElementById('bg-audio');
+  
+  // Si l'élément audio n'existe pas sur la page actuelle, on le crée dynamiquement pour persister
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'bg-audio';
+    audio.loop = true;
+    audio.preload = 'auto';
+    const source = document.createElement('source');
+    source.src = '/static/audio/background-music.mp3';
+    source.type = 'audio/mpeg';
+    audio.appendChild(source);
+    document.body.appendChild(audio);
+  }
+
+  // Restaurer le temps et l'état
+  const savedTime = sessionStorage.getItem('mentorlink-audio-time');
   if (savedTime) {
     audio.currentTime = parseFloat(savedTime);
   }
 
-  const isPlaying = localStorage.getItem('mentorlink-audio-playing') === 'true';
+  const isPlaying = sessionStorage.getItem('mentorlink-audio-playing') === 'true';
 
-  function updateButtonState(playing) {
-    btn.textContent = playing ? '🎵' : '🔇';
-    btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
+  function updateAllButtons(playing) {
+    document.querySelectorAll('#musicToggleBtn').forEach(btn => {
+      btn.textContent = playing ? '🎵' : '🔇';
+      btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
+      btn.title = playing ? 'Couper la musique' : 'Activer la musique';
+    });
   }
 
   if (isPlaying) {
     audio.play().then(() => {
-      updateButtonState(true);
+      updateAllButtons(true);
     }).catch(err => {
-      console.log("Autoplay bloqué par le navigateur :", err);
-      updateButtonState(false);
+      console.log("Autoplay bloqué :", err);
+      updateAllButtons(false);
     });
   } else {
-    updateButtonState(false);
+    updateAllButtons(false);
   }
 
+  // Sauvegarder la position en continu dans sessionStorage (disparait à la fermeture de l'onglet, garde la lecture fluide)
   setInterval(() => {
     if (!audio.paused) {
-      localStorage.setItem('mentorlink-audio-time', audio.currentTime);
+      sessionStorage.setItem('mentorlink-audio-time', audio.currentTime);
     }
-  }, 1000);
+  }, 500);
 
-  btn.addEventListener('click', () => {
+  // Gérer les clics sur tous les boutons musique présents sur la page (accueil ou autre)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#musicToggleBtn');
+    if (!btn) return;
+    
     if (audio.paused) {
       audio.play().then(() => {
-        localStorage.setItem('mentorlink-audio-playing', 'true');
-        updateButtonState(true);
+        sessionStorage.setItem('mentorlink-audio-playing', 'true');
+        updateAllButtons(true);
       }).catch(err => alert("Impossible de lancer la lecture audio : " + err));
     } else {
       audio.pause();
-      localStorage.setItem('mentorlink-audio-playing', 'false');
-      updateButtonState(false);
+      sessionStorage.setItem('mentorlink-audio-playing', 'false');
+      updateAllButtons(false);
     }
   });
 })();
