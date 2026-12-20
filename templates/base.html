@@ -66,6 +66,9 @@
 <div class="app-layout">
 
   <!-- ── SIDEBAR ── -->
+  <audio id="bg-audio" loop preload="auto">
+    <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
+  </audio>
   <aside class="sidebar" id="sidebar">
 
     <!-- LOGO -->
@@ -150,6 +153,7 @@
 
       <div style="display:flex;gap:.5rem;align-items:center;margin-top:.75rem;">
         <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button>
+        <button type="button" class="theme-toggle-btn" id="musicToggleBtn" aria-label="Activer ou couper la musique" title="Musique de fond">🔇</button>
         <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;">
           🚪 Déconnexion
         </a>

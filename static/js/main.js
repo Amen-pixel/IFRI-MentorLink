@@ -89,3 +89,52 @@ if (sidebar) {
     name.textContent = file.name;
   });
 })();
+
+// --- Gestion de la musique de fond continue ---
+(function () {
+  const audio = document.getElementById('bg-audio');
+  const btn = document.getElementById('musicToggleBtn');
+  if (!audio || !btn) return;
+
+  const savedTime = localStorage.getItem('mentorlink-audio-time');
+  if (savedTime) {
+    audio.currentTime = parseFloat(savedTime);
+  }
+
+  const isPlaying = localStorage.getItem('mentorlink-audio-playing') === 'true';
+
+  function updateButtonState(playing) {
+    btn.textContent = playing ? '🎵' : '🔇';
+    btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
+  }
+
+  if (isPlaying) {
+    audio.play().then(() => {
+      updateButtonState(true);
+    }).catch(err => {
+      console.log("Autoplay bloqué par le navigateur :", err);
+      updateButtonState(false);
+    });
+  } else {
+    updateButtonState(false);
+  }
+
+  setInterval(() => {
+    if (!audio.paused) {
+      localStorage.setItem('mentorlink-audio-time', audio.currentTime);
+    }
+  }, 1000);
+
+  btn.addEventListener('click', () => {
+    if (audio.paused) {
+      audio.play().then(() => {
+        localStorage.setItem('mentorlink-audio-playing', 'true');
+        updateButtonState(true);
+      }).catch(err => alert("Impossible de lancer la lecture audio : " + err));
+    } else {
+      audio.pause();
+      localStorage.setItem('mentorlink-audio-playing', 'false');
+      updateButtonState(false);
+    }
+  });
+})();
