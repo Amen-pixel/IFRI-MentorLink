@@ -650,5 +650,38 @@
 </script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+
+  <!-- Lecteur audio unique page d'accueil -->
+  <audio id="home-audio" loop preload="auto">
+    <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
+  </audio>
+  <script>
+    (function() {
+      const audio = document.getElementById('home-audio');
+      const btn = document.getElementById('musicToggleBtn');
+      if (!audio || !btn) return;
+
+      let isPlaying = false;
+
+      function updateBtn(playing) {
+        btn.textContent = playing ? '🎵' : '🔇';
+        btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
+      }
+
+      btn.addEventListener('click', () => {
+        if (audio.paused) {
+          audio.play().then(() => {
+            isPlaying = true;
+            updateBtn(true);
+          }).catch(err => alert("Lecture audio bloquée : " + err));
+        } else {
+          audio.pause();
+          isPlaying = false;
+          updateBtn(false);
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>

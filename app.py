@@ -66,10 +66,7 @@ def create_app():
         app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {}
 
 
-    @app.get("/audio-player")
-    def audio_player():
-        from flask import render_template
-        return render_template("audio_player.html")
+
 
     @app.get("/health")
     def health():
