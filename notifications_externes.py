@@ -166,10 +166,17 @@ def envoyer_telegram(chat_id, texte):
 
 # ── WhatsApp (Cloud API Meta) ──────────────────────────────────
 def normaliser_numero(numero):
-    """Numéro international sans « + » : 01… → 229…, 8 chiffres → 229…"""
+    """Numéro international sans « + » : 01… → 229…, 8 chiffres → 229…,
+    et « +229 01… » (0 trunk après l'indicatif) → 229… sans le 0."""
     chiffres = "".join(c for c in (numero or "") if c.isdigit())
-    if chiffres.startswith("229") and len(chiffres) >= 11:
-        return chiffres
+    if chiffres.startswith("229"):
+        reste = chiffres[3:]
+        if reste.startswith("0"):
+            reste = reste[1:]
+        if len(reste) == 9:
+            return "229" + reste
+        if len(chiffres) >= 11:
+            return chiffres
     if len(chiffres) == 10 and chiffres.startswith("0"):
         return "229" + chiffres[1:]
     if len(chiffres) == 9:
@@ -179,21 +186,54 @@ def normaliser_numero(numero):
     return chiffres
 
 
-def envoyer_whatsapp(numero, texte):
+def envoyer_whatsapp(numero, texte, titre=None, corps=None):
+    """Envoie un WhatsApp au numéro du compte.
+
+    Deux modes Meta :
+    - **Template** (recommandé, fonctionne à toute heure) si
+      WHATSAPP_TEMPLATE_NAME est défini : le modèle doit avoir été créé
+      et approuvé dans WhatsApp Manager avec deux variables
+      {{1}} = titre, {{2}} = détail. Langue via WHATSAPP_TEMPLATE_LANG
+      (défaut fr_FR).
+    - **Texte libre** sinon : accepté uniquement dans la fenêtre de
+      conversation de 24 h ouverte par le destinataire (pour les tests).
+    """
     token = _env("WHATSAPP_TOKEN")
     phone_id = _env("WHATSAPP_PHONE_ID")
     dest = normaliser_numero(numero)
     if not token or not phone_id or not dest:
         return False
+    nom_template = _env("WHATSAPP_TEMPLATE_NAME")
+    if nom_template:
+        parametres = [
+            str(titre or texte)[:200],
+            str(corps or "Consulte ton tableau de bord IFRI MentorLink pour les détails.")[:500],
+        ]
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": dest,
+            "type": "template",
+            "template": {
+                "name": nom_template,
+                "language": {"code": _env("WHATSAPP_TEMPLATE_LANG", "fr_FR")},
+                "components": [{
+                    "type": "body",
+                    "parameters": [{"type": "text", "text": p} for p in parametres],
+                }],
+            },
+        }
+    else:
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": dest,
+            "type": "text",
+            "text": {"body": texte[:4000]},
+        }
     try:
         _post_json(
             f"https://graph.facebook.com/v21.0/{phone_id}/messages",
-            {
-                "messaging_product": "whatsapp",
-                "to": dest,
-                "type": "text",
-                "text": {"body": texte[:4000]},
-            },
+            payload,
             {"Authorization": f"Bearer {token}"},
         )
         return True
@@ -224,7 +264,7 @@ def envoyer_depuis_snapshot(snapshot, titre, corps=None, lien=None):
     if etat["telegram"] and snapshot.get("notif_telegram") and snapshot.get("telegram_chat_id"):
         resultats["telegram"] = envoyer_telegram(snapshot["telegram_chat_id"], texte)
     if etat["whatsapp"] and snapshot.get("notif_whatsapp") and snapshot.get("telephone"):
-        resultats["whatsapp"] = envoyer_whatsapp(snapshot["telephone"], texte)
+        resultats["whatsapp"] = envoyer_whatsapp(snapshot["telephone"], texte, titre, corps)
     return resultats
 
 
