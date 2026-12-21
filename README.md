@@ -106,6 +106,15 @@ Palette officielle IFRI 60-30-10 (ivoire/émeraude/or en clair ; obsidienne/ardo
 
 ---
 
+## 🎓 Espace étudiant « EdTech » — progression, agenda, entraide, réputation
+
+- **Parcours par matière** (`/parcours`) : un plan en 3 à 5 étapes construit avec son mentor (« Maîtriser les pointeurs en C »), barre de progression, validation d’étape avec note partagée et séance liée.
+- **Agenda & rappels** : bouton **Ajouter à mon agenda (.ics)** + lien **Google Calendar** sur chaque séance à venir, et **rappel automatique 1 heure avant** (e-mail/Telegram/WhatsApp selon les préférences) via une boucle d’arrière-plan + contrôle à l’ouverture des pages.
+- **Top Mentors du mois** (`/classement`) : podium et classement mensuel par filière (heures validées, notes), badges de palier sur les profils (Premier pas, Pédagogue 10 h, Mentor d’Élite 25 h & ≥ 4,8/5, Contributeur UE, Répondant confirmé).
+- **Entraide Q&R par UE** (`/qa`) : questions ciblées par matière/filière/niveau, réponses des mentors, **réponse validée ✅** qui crédite la réputation du répondant.
+- **Mode SOS Examens** : statut activable dans le profil qui booste (+15) dans le matching les mentors couvrant la matière en difficulté, avec pastille 🚨 dans les suggestions.
+- **Carte publique partageable** (`/m/awa-kone`, générée depuis Mon profil → « Ma carte publique ») : heures certifiées, badges, compétences, avis des mentorés et QR code — prête pour un CV ou LinkedIn.
+
 ## 🛠️ Stack technique
 
 | Couche | Technologie |
