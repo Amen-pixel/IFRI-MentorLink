@@ -946,3 +946,27 @@ body { overflow-x:hidden; }
 .notif-marquer:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .notif-row.non-lue .notif-dot { animation: none; } }
 
+
+/* ── Bandeau heure du Bénin + message du jour (pages connectées) ── */
+.time-strip {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 8px 22px; font-size: .9rem;
+  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(90deg, var(--accent-light), transparent 72%);
+}
+.time-strip-clock { font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.time-strip-date { font-weight: 600; text-transform: capitalize; }
+.time-strip-tz { color: var(--text-soft); font-weight: 600; font-size: .8rem; }
+.time-strip-msg { color: #B45309; font-weight: 700; }
+[data-theme="dark"] .time-strip-msg { color: #FBBF24; }
+.time-strip-next {
+  background: none; border: 1px solid var(--border-color); border-radius: 999px;
+  width: 28px; height: 28px; display: inline-grid; place-items: center;
+  color: var(--accent); cursor: pointer; font-size: 1rem; line-height: 1; flex: 0 0 28px;
+}
+.time-strip-next:hover { border-color: var(--accent); }
+body.chat-page .time-strip { display: none; }
+@media (max-width: 640px) {
+  .time-strip { padding: 8px 16px; gap: 8px; font-size: .85rem; }
+  .time-strip-date { display: none; }
+}
