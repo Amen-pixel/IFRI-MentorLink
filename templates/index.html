@@ -400,7 +400,7 @@
     <li><a href="#faq">FAQ</a></li>
   </ul>
   <div class="nav-actions">
-      <button type="button" class="theme-toggle-btn" id="musicToggleBtn" aria-label="Activer ou couper la musique" title="Musique de fond">🔇</button>
+      <button type="button" class="theme-toggle-btn" id="musicToggleBtn" data-music-toggle aria-label="Activer la musique" title="Musique de fond">🔇</button>
         <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button>
     <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Connexion</a>
     <a href="{{ url_for('auth.inscription') }}" class="btn btn-primary">S'inscrire</a>
@@ -646,63 +646,7 @@
 </script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
-
-  <!-- Lecteur audio unique page d'accueil -->
-  <audio id="home-audio" loop preload="auto">
-    <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
-  </audio>
-  <script>
-    (function() {
-      const audio = document.getElementById('home-audio');
-      const btn = document.getElementById('musicToggleBtn');
-      if (!audio || !btn) return;
-
-      audio.volume = 0.35;
-      // Coupure explicite mémorisée : si l'utilisateur a coupé avec le bouton,
-      // le 1er clic de démarrage automatique ne relance pas la musique.
-      let mutedByUser = false;
-      try { mutedByUser = localStorage.getItem('mentorlink-music') === 'off'; } catch (e) {}
-
-      function updateBtn() {
-        const playing = !audio.paused;
-        btn.textContent = playing ? '🎵' : '🔇';
-        btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
-      }
-      audio.addEventListener('play', updateBtn);
-      audio.addEventListener('pause', updateBtn);
-      updateBtn();
-
-      function tryPlay() {
-        if (mutedByUser) return;
-        audio.play().catch(() => { /* bloqué avant 1re interaction : on réessaiera au 1er clic */ });
-      }
-
-      // 1) Tenter de lancer la musique dès l'ouverture de la page d'accueil
-      tryPlay();
-
-      // 2) Les navigateurs bloquent l'autoplay sonore : démarrer au 1er clic/touche
-      const startOnFirstInteraction = () => {
-        if (!mutedByUser && audio.paused) tryPlay();
-        window.removeEventListener('pointerdown', startOnFirstInteraction);
-        window.removeEventListener('keydown', startOnFirstInteraction);
-      };
-      window.addEventListener('pointerdown', startOnFirstInteraction);
-      window.addEventListener('keydown', startOnFirstInteraction);
-
-      // 3) Bouton 🎵/🔇 comme le thème clair/sombre, choix mémorisé
-      btn.addEventListener('click', () => {
-        if (audio.paused) {
-          mutedByUser = false;
-          try { localStorage.setItem('mentorlink-music', 'on'); } catch (e) {}
-          audio.play().catch(() => {});
-        } else {
-          audio.pause();
-          mutedByUser = true;
-          try { localStorage.setItem('mentorlink-music', 'off'); } catch (e) {}
-        }
-      });
-    })();
-  </script>
+<script id="music-player-script" data-src="{{ url_for('static', filename='audio/background-music.mp3') }}" src="{{ url_for('static', filename='js/music.js') }}"></script>
 
 </body>
 </html>
