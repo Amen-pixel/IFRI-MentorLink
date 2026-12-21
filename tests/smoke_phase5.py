@@ -346,6 +346,22 @@ r = client.get(r.headers["Location"])
 verifie("carte publique accessible : nom + heures + QR",
         r.status_code == 200 and b"Heures de mentorat" in r.data and b"data:image/png" in r.data)
 
+# Messages vocaux : fichier audio accepté et bulle lecteur dans la conversation
+r = client.post("/upload_fichier", data={
+    "fichier": (io.BytesIO(b"ID3 vocal de test"), "vocal-test.mp3"),
+}, content_type="multipart/form-data")
+_url_audio = (r.get_json() or {}).get("url", "")
+verifie("audio : upload mp3 accepte", r.status_code == 200 and _url_audio.endswith(".mp3"))
+with app.app_context():
+    from models import Conversation as _ConvA, Message as _MsgA
+    _conv = (_ConvA.query.filter_by(user1_id=uid, user2_id=autre_id).first()
+             or _ConvA.query.filter_by(user1_id=autre_id, user2_id=uid).first())
+    db.session.add(_MsgA(conversation_id=_conv.id, expediteur_id=autre_id, contenu=None, fichier_url=_url_audio))
+    db.session.commit()
+r = client.get(f"/conversation/{autre_id}")
+verifie("audio : bulle lecteur vocal dans la conversation",
+        b"audio-note" in r.data and b"audio-play" in r.data)
+
 # Classement Top Mentors
 r = client.get("/classement")
 verifie("classement Top Mentors affiche", r.status_code == 200 and b"Top Mentors du mois" in r.data)

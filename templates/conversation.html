@@ -317,6 +317,34 @@
     }
     .doc-indisponible { opacity: .75; cursor: default; }
 
+    /* ── Message vocal façon WhatsApp ── */
+    .audio-note { display: flex; align-items: center; gap: .65rem; margin-top: .45rem; min-width: 220px; }
+    .audio-play {
+        width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; border: none;
+        display: grid; place-items: center; font-size: 1.05rem; cursor: pointer;
+        background: #FBBF24; color: #111827;
+    }
+    .audio-play:hover { filter: brightness(1.08); }
+    .audio-bars { position: relative; flex: 1; height: 30px; min-width: 110px; color: currentColor; opacity: .9; }
+    .audio-bars::before {
+        content: ''; position: absolute; inset: 0; opacity: .35;
+        background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 8px);
+    }
+    .audio-bars-fill {
+        position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); overflow: hidden;
+        background: repeating-linear-gradient(90deg, #FBBF24 0 3px, transparent 3px 8px);
+    }
+    .audio-dur { font-size: .78rem; font-variant-numeric: tabular-nums; opacity: .9; white-space: nowrap; }
+    .rec-bar {
+        display: flex; align-items: center; gap: .7rem;
+        padding: .6rem 1rem; background: var(--bg-card);
+        border-top: 1px solid var(--border-color); color: var(--text-main); font-weight: 700;
+    }
+    .rec-bar[hidden] { display: none; }
+    .rec-dot { width: 12px; height: 12px; border-radius: 50%; background: #dc2626; flex: 0 0 12px; animation: rec-pulse 1s ease-in-out infinite; }
+    @keyframes rec-pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .6; } }
+    .rec-time { font-variant-numeric: tabular-nums; }
+
     /* Aperçu de la pièce jointe avant envoi */
     .file-preview {
         display: none;
@@ -475,6 +503,14 @@
                             {% if est_image %}
                             <img class="doc-image" src="{{ msg.fichier_url }}" alt="Image jointe" onclick="openImageModal(this.src, event)">
                             {% endif %}
+                            {% if ext in ['mp3', 'wav', 'ogg', 'm4a', 'webm'] %}
+                            <div class="audio-note">
+                                <button type="button" class="audio-play" aria-label="Écouter le message vocal">▶</button>
+                                <div class="audio-bars"><div class="audio-bars-fill"></div></div>
+                                <span class="audio-dur">0:00</span>
+                                <audio preload="metadata" src="{{ url_livraison(msg.fichier_url) }}"></audio>
+                            </div>
+                            {% else %}
                             <a class="doc-joint" href="{{ url_livraison(msg.fichier_url) }}" target="_blank" rel="noopener" title="Ouvrir / télécharger">
                                 <span class="doc-icone" style="background:{{ dic.fond }}">{{ dic.icone }}</span>
                                 <span class="doc-infos">
@@ -483,6 +519,7 @@
                                 </span>
                                 <span class="doc-dl">⬇</span>
                             </a>
+                            {% endif %}
                         {% else %}
                             <div class="doc-joint doc-indisponible">
                                 <span class="doc-icone" style="background:{{ dic.fond }}">{{ dic.icone }}</span>
@@ -505,13 +542,23 @@
         <button type="button" id="remove-file-btn" class="btn-remove-file">✕</button>
     </div>
 
+    <!-- Barre d'enregistrement vocal -->
+    <div id="rec-bar" class="rec-bar" hidden>
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span id="rec-time" class="rec-time">0:00</span>
+        <span style="flex:1;">Enregistrement…</span>
+        <button type="button" id="rec-cancel" class="btn btn-danger btn-sm">✕ Annuler</button>
+        <button type="button" id="rec-send" class="btn btn-primary btn-sm">➤ Envoyer</button>
+    </div>
+
     <!-- Formulaire d'envoi -->
     <form id="message-form" class="message-form">
         <!-- Input d'importation masqué -->
-        <input type="file" id="file-input" style="display: none;" accept="image/*,.pdf,.doc,.docx,.zip,.rar,.txt">
+        <input type="file" id="file-input" style="display: none;" accept="image/*,audio/*,.pdf,.doc,.docx,.zip,.rar,.txt">
         
         <button type="button" id="attach-btn" class="btn-icon" title="Joindre un fichier">📎</button>
         <button type="button" id="emoji-btn" class="btn-icon" title="Ajouter un émoji">😊</button>
+        <button type="button" id="mic-btn" class="btn-icon" title="Envoyer un message vocal">🎤</button>
         
         <input type="text" id="message-input" placeholder="Écrivez votre message..." autocomplete="off">
         <button type="submit" id="send-button">Envoyer ↗</button>
@@ -582,6 +629,124 @@
                 }, 300);
             });
 
+            // ── Messages vocaux : lecture des bulles audio ──
+            function fmtDuree(sec) {
+                if (!isFinite(sec) || sec < 0) sec = 0;
+                sec = Math.floor(sec);
+                return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+            }
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.audio-play');
+                if (!btn) return;
+                const note = btn.closest('.audio-note');
+                const audioEl = note && note.querySelector('audio');
+                if (!audioEl) return;
+                if (audioEl.paused) {
+                    document.querySelectorAll('.audio-note audio').forEach(a => { if (a !== audioEl && !a.paused) a.pause(); });
+                    audioEl.play().catch(() => {});
+                } else {
+                    audioEl.pause();
+                }
+            });
+            document.addEventListener('play', function (e) {
+                if (e.target.tagName !== 'AUDIO') return;
+                const note = e.target.closest('.audio-note');
+                const btn = note && note.querySelector('.audio-play');
+                if (btn) btn.textContent = '⏸';
+            }, true);
+            document.addEventListener('pause', function (e) {
+                if (e.target.tagName !== 'AUDIO') return;
+                const note = e.target.closest('.audio-note');
+                const btn = note && note.querySelector('.audio-play');
+                if (btn) btn.textContent = '▶';
+            }, true);
+            document.addEventListener('loadedmetadata', function (e) {
+                if (e.target.tagName !== 'AUDIO') return;
+                const note = e.target.closest('.audio-note');
+                const dur = note && note.querySelector('.audio-dur');
+                if (dur) dur.textContent = fmtDuree(e.target.duration);
+            }, true);
+            document.addEventListener('timeupdate', function (e) {
+                if (e.target.tagName !== 'AUDIO') return;
+                const note = e.target.closest('.audio-note');
+                if (!note) return;
+                const fill = note.querySelector('.audio-bars-fill');
+                const dur = note.querySelector('.audio-dur');
+                if (fill && isFinite(e.target.duration) && e.target.duration > 0) {
+                    fill.style.width = (e.target.currentTime / e.target.duration * 100) + '%';
+                }
+                if (dur && isFinite(e.target.duration)) {
+                    dur.textContent = '-' + fmtDuree(e.target.duration - e.target.currentTime);
+                }
+            }, true);
+
+            // ── Enregistrement vocal (micro) ──
+            const micBtn = document.getElementById('mic-btn');
+            const recBar = document.getElementById('rec-bar');
+            const recTime = document.getElementById('rec-time');
+            const recCancel = document.getElementById('rec-cancel');
+            const recSend = document.getElementById('rec-send');
+            let mediaRecorder = null, recChunks = [], recStream = null, recTimer = null, recStartTs = 0, recDiscard = false;
+
+            function arreterRecBar() {
+                recBar.hidden = true;
+                if (recTimer) { clearInterval(recTimer); recTimer = null; }
+                if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+            }
+            async function demarrerEnregistrement() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('Enregistrement vocal non pris en charge par ce navigateur.');
+                    return;
+                }
+                try {
+                    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                } catch (e) {
+                    alert('Micro refusé : autorise l’accès au microphone dans ton navigateur pour envoyer un message vocal.');
+                    return;
+                }
+                recChunks = [];
+                recDiscard = false;
+                const mimePref = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+                    .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+                mediaRecorder = new MediaRecorder(recStream, mimePref ? { mimeType: mimePref } : undefined);
+                mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+                mediaRecorder.onstop = async () => {
+                    const typeRec = mediaRecorder.mimeType || 'audio/webm';
+                    const morceaux = recChunks;
+                    arreterRecBar();
+                    if (recDiscard || !morceaux.length) return;
+                    const extRec = typeRec.includes('mp4') ? 'm4a' : typeRec.includes('ogg') ? 'ogg' : 'webm';
+                    const blob = new Blob(morceaux, { type: typeRec });
+                    const fichier = new File([blob], 'vocal-' + Date.now() + '.' + extRec, { type: typeRec });
+                    try {
+                        const formData = new FormData();
+                        formData.append('fichier', fichier);
+                        const resp = await fetch("{{ url_for('messages.upload_fichier') }}", { method: 'POST', body: formData });
+                        if (!resp.ok) throw new Error('Upload refusé');
+                        const data = await resp.json();
+                        socket.emit('envoyer_message', { 'conv_id': convId, 'contenu': '', 'fichier_url': data.url });
+                    } catch (e) {
+                        alert("Impossible d'envoyer le message vocal.");
+                    }
+                };
+                mediaRecorder.start();
+                recBar.hidden = false;
+                recTime.textContent = '0:00';
+                recStartTs = Date.now();
+                recTimer = setInterval(() => {
+                    recTime.textContent = fmtDuree((Date.now() - recStartTs) / 1000);
+                    if (Date.now() - recStartTs > 120000 && mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                }, 250);
+            }
+            if (micBtn) micBtn.addEventListener('click', demarrerEnregistrement);
+            if (recCancel) recCancel.addEventListener('click', () => {
+                recDiscard = true;
+                if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+            });
+            if (recSend) recSend.addEventListener('click', () => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+            });
+
             // 1. Émojis
             const picker = document.createElement('emoji-picker');
             picker.style.display = 'none';
@@ -647,6 +812,15 @@
                     txt: ['📃', '#E5E7EB'], md: ['📃', '#E5E7EB'],
                 }[ext] || ['📄', '#E5E7EB'];
                 const estImage = ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext);
+                const estAudio = ['mp3', 'wav', 'ogg', 'm4a', 'webm'].includes(ext);
+                if (estAudio) {
+                    return `<div class="audio-note">
+                        <button type="button" class="audio-play" aria-label="Écouter le message vocal">▶</button>
+                        <div class="audio-bars"><div class="audio-bars-fill"></div></div>
+                        <span class="audio-dur">0:00</span>
+                        <audio preload="metadata" src="${url}"></audio>
+                    </div>`;
+                }
                 const img = estImage
                     ? `<img class="doc-image" src="${url}" alt="Image jointe" onclick="openImageModal(this.src, event)">`
                     : '';

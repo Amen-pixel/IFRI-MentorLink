@@ -12,7 +12,8 @@ from models import db, User, Conversation, Message, heure_benin
 from extensions import socketio
 from storage import envoyer_fichier, TAILLE_MAX
 
-EXT_AUTORISEES_MSG = {"png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "zip", "rar", "txt", "md"}
+EXT_AUTORISEES_MSG = {"png", "jpg", "jpeg", "gif", "webp", "pdf", "doc", "docx", "zip", "rar", "txt", "md",
+                      "mp3", "wav", "ogg", "m4a", "webm"}  # + audio (messages vocaux)
 
 messages_bp = Blueprint("messages", __name__)
 
