@@ -974,3 +974,27 @@ body.chat-page .time-strip { display: none; }
 /* Badges de palier (profil, vue publique) */
 .badge-chip { display: inline-flex; align-items: center; gap: .35rem; background: #FEF3C7; color: #92400E; border: 1px solid #D97706; border-radius: 999px; padding: .3rem .7rem; font-size: .82rem; font-weight: 800; margin: 0 .3rem .45rem 0; }
 [data-theme="dark"] .badge-chip { background: rgba(251,191,36,.15); color: #FBBF24; }
+
+/* ── Sidebar connectée : logo toujours entier, déconnexion toujours visible ──
+   Le logo (presque carré) ne doit jamais être rogné : bloc fixe en haut,
+   navigation qui défile au milieu, pied de menu épinglé en bas. */
+.sidebar { overflow: hidden; }
+.sidebar-logo {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 16px 14px 12px;
+  justify-content: center;
+}
+.sidebar-logo .app-logo-img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 150px !important;
+  max-height: none !important;
+  margin: 0 auto;
+  display: block;
+  object-fit: contain;
+}
+.sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.sidebar-footer { flex: 0 0 auto; padding: 1rem .8rem; }
+.sidebar-footer .btn { white-space: nowrap; }
+.sidebar-footer a.btn { font-size: .82rem; padding: .5rem .6rem; }
