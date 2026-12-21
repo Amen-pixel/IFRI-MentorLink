@@ -62,6 +62,23 @@
   </style>
 </head>
 <body>
+<!-- Jeu d'icônes SVG IFRI (menu + en-têtes de pages) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l9 9-8 8-9-9z"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><circle cx="8.2" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  </defs>
+</svg>
 
 <div class="app-layout">
 
@@ -77,53 +94,53 @@
     <nav class="sidebar-nav">
       <a href="{{ url_for('profil.dashboard') }}"
          class="nav-item {% if request.endpoint == 'profil.dashboard' %}active{% endif %}">
-        <img src="{{ url_for('static', filename='img/home.png') }}" class="nav-icon" alt="Accueil">
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span>
         <span>Accueil</span>
       </a>
 
       <a href="{{ url_for('profil.profil') }}"
          class="nav-item {% if request.endpoint == 'profil.profil' %}active{% endif %}">
-        <img src="{{ url_for('static', filename='img/profile.png') }}" class="nav-icon" alt="Mon profil">
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>
         <span>Mon profil</span>
       </a>
 
       <a href="{{ url_for('matching.index') }}"
          class="nav-item {% if request.endpoint == 'matching.index' %}active{% endif %}">
-        <img src="{{ url_for('static', filename='img/matching.png') }}" class="nav-icon" alt="Matching">
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span>
         <span>Matching</span>
       </a>
 
       <a href="{{ url_for('matching.liste_offres') }}"
          class="nav-item {% if request.endpoint == 'matching.liste_offres' %}active{% endif %}">
-        <img src="{{ url_for('static', filename='img/offers.png') }}" class="nav-icon" alt="Offres">
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>
         <span>Offres</span>
       </a>
 
       <a href="{{ url_for('messages.liste') }}"
          class="nav-item {% if request.endpoint == 'messages.liste' %}active{% endif %}">
-        <img src="{{ url_for('static', filename='img/messages.png') }}" class="nav-icon" alt="Messages">
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-chat"/></svg></span>
         <span>Messages</span>
       </a>
 
       <a href="{{ url_for('ressources.liste') }}"
          class="nav-item {% if request.endpoint and request.endpoint.startswith('ressources.') %}active{% endif %}">
-        <span class="nav-emoji" aria-hidden="true">📚</span><span>Ressources UE</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><span>Ressources UE</span>
       </a>
 
       <a href="{{ url_for('seances.liste') }}"
          class="nav-item {% if request.endpoint and request.endpoint.startswith('seances.') %}active{% endif %}">
-        <span class="nav-emoji" aria-hidden="true">📅</span><span>Séances</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span><span>Séances</span>
       </a>
 
       <a href="{{ url_for('profil.parametres_notifications') }}"
          class="nav-item {% if request.endpoint == 'profil.parametres_notifications' %}active{% endif %}">
-        <span class="nav-emoji" aria-hidden="true">🔔</span><span>Notifications</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-bell"/></svg></span><span>Notifications</span>
       </a>
 
       {% if current_user.is_admin %}
       <a href="{{ url_for('admin.tableau_de_bord') }}"
          class="nav-item {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">
-        <span class="nav-emoji" aria-hidden="true">🛡️</span><span>Administration</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span><span>Administration</span>
       </a>
       {% endif %}
     </nav>

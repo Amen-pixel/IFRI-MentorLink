@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Planifier une séance — IFRI MentorLink{% endblock %}
 {% block content %}
-<div class="page-header"><div class="page-title">📅 Planifier une séance</div><a href="{{ url_for('seances.liste') }}" class="btn btn-ghost">← Mes séances</a></div>
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>Planifier une séance</div><a href="{{ url_for('seances.liste') }}" class="btn btn-ghost">← Mes séances</a></div>
 <div class="page-body" style="max-width:720px;">
   <form method="POST" class="card">
     <div class="alert alert-info">En mode en ligne, un lien Jitsi Meet gratuit est généré automatiquement pour la séance.<br>⚠️ Planning protégé : ni le mentor ni le mentoré ne peuvent avoir deux séances qui se chevauchent — un conflit d'horaire bloque la planification.</div>

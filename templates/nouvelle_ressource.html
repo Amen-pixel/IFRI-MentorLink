@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Partager une ressource — IFRI MentorLink{% endblock %}
 {% block content %}
-<div class="page-header"><div class="page-title">📤 Partager une ressource</div><a href="{{ url_for('ressources.liste') }}" class="btn btn-ghost">← Retour</a></div>
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span>Partager une ressource</div><a href="{{ url_for('ressources.liste') }}" class="btn btn-ghost">← Retour</a></div>
 <div class="page-body" style="max-width:680px;">
   <form method="POST" enctype="multipart/form-data" class="card">
     <div class="form-group"><label>Titre *</label><input name="titre" class="input-field" required placeholder="Ex. DS Algorithmique 2024 + corrigé"></div>

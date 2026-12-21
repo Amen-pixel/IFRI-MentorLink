@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="page-title">Bonjour, {{ current_user.prenom }} 👋</div>
+    <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span>Bonjour, {{ current_user.prenom }} 👋</div>
     <div style="font-size:0.8rem;color:var(--text-soft);margin-top:0.2rem;">{{ now.strftime('%A %d %B %Y') if now else '' }}</div>
   </div>
   <a href="{{ url_for('profil.nouvelle_offre') }}" class="btn btn-primary">+ Nouvelle offre</a>
@@ -74,7 +74,7 @@
     <!-- Suggestions de matching -->
     <div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <h2 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;">🎯 Matchs recommandés</h2>
+        <h2 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;"><span class="page-icon page-icon-sm" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span>Matchs recommandés</h2>
         <a href="{{ url_for('matching.index') }}" style="font-size:0.8rem;color:var(--blue);font-weight:600;">Voir tout →</a>
       </div>
       {% if suggestions %}
@@ -118,7 +118,7 @@
     <!-- Mes offres -->
     <div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <h2 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;">📋 Mes offres actives</h2>
+        <h2 style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;"><span class="page-icon page-icon-sm" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>Mes offres actives</h2>
         <a href="{{ url_for('matching.liste_offres') }}" style="font-size:0.8rem;color:var(--blue);font-weight:600;">Voir tout →</a>
       </div>
       {% if offres %}

@@ -2,7 +2,7 @@
 {% block title %}Administration IFRI — IFRI MentorLink{% endblock %}
 {% block content %}
 <div class="page-header">
-  <div class="page-title">🛡️ Administration &amp; statistiques officielles</div>
+  <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span>Administration &amp; statistiques officielles</div>
   <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.export_excel') }}">⬇ Excel</a>
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin.export_pdf') }}">⬇ Rapport PDF</a>

@@ -903,6 +903,25 @@ body { overflow-x:hidden; }
   .auth-logo .app-logo-img { width: min(270px, 92%) !important; max-width: 270px !important; }
 }
 
+/* ── Jeu d'icônes SVG (menu latéral + en-têtes de pages) ── */
+.nav-icon {
+  display: inline-grid; place-items: center;
+  width: 42px; height: 42px; flex: 0 0 42px;
+  border-radius: 10px; background: #fff; color: var(--accent); padding: 0;
+}
+.nav-icon svg { width: 24px; height: 24px; display: block; }
+[data-theme="dark"] .sidebar .nav-icon { background: #1E293B; color: #34D399; }
+.page-icon {
+  display: inline-grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
+  background: var(--accent-light); color: var(--accent);
+  margin-right: 10px; vertical-align: -11px;
+}
+.page-icon svg { width: 23px; height: 23px; display: block; }
+.page-icon-sm { width: 30px; height: 30px; border-radius: 9px; margin-right: 7px; vertical-align: -8px; }
+.page-icon-sm svg { width: 17px; height: 17px; }
+.feature-icon svg, .step-icon svg { width: 28px; height: 28px; color: var(--accent); display: block; }
+
 /* Notifications dashboard : non lue = halo lumineux doré + pastille
    pulsante (comme un e-mail non ouvert) ; lue = éteinte, atténuée. */
 .notif-row { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .8rem; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: .5rem; background: var(--bg-card); }
