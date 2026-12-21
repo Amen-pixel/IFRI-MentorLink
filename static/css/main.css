@@ -998,3 +998,8 @@ body.chat-page .time-strip { display: none; }
 .sidebar-footer { flex: 0 0 auto; padding: 1rem .8rem; }
 .sidebar-footer .btn { white-space: nowrap; }
 .sidebar-footer a.btn { font-size: .82rem; padding: .5rem .6rem; }
+
+/* Compteur de notifications non lues : doré doux (plus de rouge éclatant),
+   assorti aux étiquettes « ● Non lue » / « ✓ Lue » des lignes. */
+.badge-nonlues { background: #FEF3C7; color: #92400E; border: 1px solid #D97706; }
+[data-theme="dark"] .badge-nonlues { background: rgba(251,191,36,.15); color: #FBBF24; border-color: #FBBF24; }

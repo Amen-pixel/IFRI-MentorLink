@@ -51,7 +51,7 @@
 
   {% if notifications %}
   <div class="card" style="margin-bottom:1.5rem;">
-    <h3 style="margin-bottom:.7rem;">🔔 Notifications {% if nb_non_lues %}<span class="badge badge-red">{{ nb_non_lues }} non lue(s)</span>{% endif %}</h3>
+    <h3 style="margin-bottom:.7rem;">🔔 Notifications {% if nb_non_lues %}<span class="badge badge-nonlues">{{ nb_non_lues }} non lue(s)</span>{% endif %}</h3>
     {% for n in notifications %}
       <div class="notif-row {% if n.lue %}lue{% else %}non-lue{% endif %}">
         <span class="notif-dot" aria-hidden="true"></span>
