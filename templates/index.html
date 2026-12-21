@@ -386,10 +386,6 @@
   </style>
 </head>
 <body>
-  <audio id="bg-audio" loop preload="auto">
-    <source src="{{ url_for('static', filename='audio/background-music.mp3') }}" type="audio/mpeg">
-  </audio>
-
 <!-- NAVBAR -->
 <nav class="landing-nav">
   <a href="#" class="nav-logo" aria-label="IFRI MentorLink — accueil">
@@ -661,33 +657,48 @@
       const btn = document.getElementById('musicToggleBtn');
       if (!audio || !btn) return;
 
-      let isPlaying = false;
+      audio.volume = 0.35;
+      // Coupure explicite mémorisée : si l'utilisateur a coupé avec le bouton,
+      // le 1er clic de démarrage automatique ne relance pas la musique.
+      let mutedByUser = false;
+      try { mutedByUser = localStorage.getItem('mentorlink-music') === 'off'; } catch (e) {}
 
-      function updateBtn(playing) {
+      function updateBtn() {
+        const playing = !audio.paused;
         btn.textContent = playing ? '🎵' : '🔇';
         btn.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
       }
+      audio.addEventListener('play', updateBtn);
+      audio.addEventListener('pause', updateBtn);
+      updateBtn();
 
-      // Tenter de lancer la musique dès l'ouverture de la page d'accueil
-      audio.play().then(() => {
-        isPlaying = true;
-        updateBtn(true);
-      }).catch(err => {
-        console.log("Autoplay bloqué par le navigateur (interaction requise) :", err);
-        isPlaying = false;
-        updateBtn(false);
-      });
+      function tryPlay() {
+        if (mutedByUser) return;
+        audio.play().catch(() => { /* bloqué avant 1re interaction : on réessaiera au 1er clic */ });
+      }
 
+      // 1) Tenter de lancer la musique dès l'ouverture de la page d'accueil
+      tryPlay();
+
+      // 2) Les navigateurs bloquent l'autoplay sonore : démarrer au 1er clic/touche
+      const startOnFirstInteraction = () => {
+        if (!mutedByUser && audio.paused) tryPlay();
+        window.removeEventListener('pointerdown', startOnFirstInteraction);
+        window.removeEventListener('keydown', startOnFirstInteraction);
+      };
+      window.addEventListener('pointerdown', startOnFirstInteraction);
+      window.addEventListener('keydown', startOnFirstInteraction);
+
+      // 3) Bouton 🎵/🔇 comme le thème clair/sombre, choix mémorisé
       btn.addEventListener('click', () => {
         if (audio.paused) {
-          audio.play().then(() => {
-            isPlaying = true;
-            updateBtn(true);
-          }).catch(err => alert("Lecture audio bloquée : " + err));
+          mutedByUser = false;
+          try { localStorage.setItem('mentorlink-music', 'on'); } catch (e) {}
+          audio.play().catch(() => {});
         } else {
           audio.pause();
-          isPlaying = false;
-          updateBtn(false);
+          mutedByUser = true;
+          try { localStorage.setItem('mentorlink-music', 'off'); } catch (e) {}
         }
       });
     })();
