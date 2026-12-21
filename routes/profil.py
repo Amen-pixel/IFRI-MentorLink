@@ -1,6 +1,6 @@
 import os
 from datetime import time
-from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, jsonify
+from flask import Blueprint, abort, render_template, redirect, url_for, flash, request, current_app, jsonify
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import db
@@ -72,6 +72,12 @@ def profil():
                     heure_fin=time(*map(int,f.split(":")))))
             except: pass
             
+        # Mode SOS Examens (détecté via le champ caché sos_form)
+        if "sos_form" in request.form:
+            current_user.mode_sos_examen = request.form.get("mode_sos_examen") == "on"
+            _sos_id = request.form.get("sos_competence_id", type=int)
+            current_user.sos_competence_id = _sos_id if (_sos_id and Competence.query.get(_sos_id)) else None
+        current_user.assurer_slug()
         notifier(current_user.id, "Profil mis à jour ✅",
                  "Tes informations ont bien été enregistrées.",
                  url_for("profil.profil"))
@@ -226,3 +232,34 @@ def telegram_webhook():
         return jsonify({"ok": True})
     envoyer_telegram(chat_id, "🔗 Génère un code de liaison dans IFRI MentorLink (Paramètres notifications), puis renvoie /start <code>.")
     return jsonify({"ok": True})
+
+
+@profil_bp.route("/profil/ma-carte")
+@login_required
+def ma_carte():
+    """Redirige vers la carte publique partageable de l'utilisateur connecté."""
+    return redirect(url_for("profil.carte_publique", slug=current_user.assurer_slug()))
+
+
+@profil_bp.route("/m/<slug>")
+def carte_publique(slug):
+    """Carte de profil publique (CV/LinkedIn) : heures certifiées, compétences,
+    badges et avis des mentorés. Accessible sans connexion."""
+    import base64
+    import io as _io
+
+    user = User.query.filter_by(slug=slug).first()
+    abort(404) if user is None else None
+    avis = (SeanceTutorat.query
+            .filter_by(mentor_id=user.id, statut="terminee")
+            .filter(SeanceTutorat.note.isnot(None))
+            .order_by(SeanceTutorat.date_debut.desc()).limit(5).all())
+    qr_data = None
+    try:
+        import qrcode as _qr
+        buf = _io.BytesIO()
+        _qr.make(request.url).save(buf, format="PNG")
+        qr_data = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        qr_data = None
+    return render_template("carte_publique.html", user=user, avis=avis, qr_data=qr_data)

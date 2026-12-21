@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ question.titre }} — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-help"/></svg></span>Entraide — Question</div><a href="{{ url_for('qa.liste') }}" class="btn btn-ghost">← Toutes les questions</a></div>
+<div class="page-body" style="max-width:820px;">
+  <div class="card" style="margin-bottom:1.2rem;">
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+      {% if question.statut == 'resolue' %}<span class="tag tag-green">✅ Résolue</span>{% else %}<span class="tag tag-blue">Ouverte</span>{% endif %}
+      <span class="tag tag-gray">{{ question.filiere }} — {{ question.niveau }}</span>
+      {% if question.competence %}<span class="tag tag-orange">{{ question.competence.nom }}</span>{% endif %}
+    </div>
+    <h2 style="font-family:'Syne',sans-serif;font-size:1.35rem;margin:.7rem 0 .4rem;">{{ question.titre }}</h2>
+    <div style="font-size:.85rem;color:var(--text-soft);margin-bottom:.8rem;">Par {{ question.auteur.prenom }} {{ question.auteur.nom }}{% if question.auteur.mentor_certifie %} 🎓{% endif %} · {{ question.date_creation.strftime('%d/%m/%Y à %H:%M') }}</div>
+    <div style="white-space:pre-wrap;line-height:1.7;background:var(--bg-card-flat);border:1px solid var(--border-color);border-radius:12px;padding:1rem;">{{ question.corps }}</div>
+  </div>
+
+  <h3 style="margin-bottom:.8rem;">💬 Réponses ({{ question.reponses|length }})</h3>
+  {% for r in question.reponses %}
+  <div class="card-flat" style="margin-bottom:.9rem;{% if r.acceptee %}border:2px solid var(--accent);{% endif %}">
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+      <strong>{{ r.auteur.prenom }} {{ r.auteur.nom }}</strong>
+      {% if r.auteur.mentor_certifie %}<span class="tag tag-green">🎓 Mentor Certifié</span>{% endif %}
+      {% if r.acceptee %}<span class="tag tag-green">✅ Réponse validée</span>{% endif %}
+      <span style="font-size:.8rem;color:var(--text-soft);margin-left:auto;">{{ r.date_creation.strftime('%d/%m/%Y %H:%M') }}</span>
+    </div>
+    <div style="white-space:pre-wrap;line-height:1.7;margin-top:.6rem;">{{ r.corps }}</div>
+    {% if current_user.id == question.user_id and not r.acceptee and r.user_id != current_user.id %}
+    <form method="POST" action="{{ url_for('qa.accepter', rid=r.id) }}" style="margin-top:.7rem;">
+      <button class="btn btn-primary btn-sm" type="submit">✅ Marquer comme réponse validée</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <p style="color:var(--text-soft);margin-bottom:1rem;">Aucune réponse pour le moment — à toi de débloquer cet étudiant !</p>
+  {% endfor %}
+
+  <form method="POST" action="{{ url_for('qa.repondre', qid=question.id) }}" class="card">
+    <div class="form-group" style="margin:0;">
+      <label>Ta réponse</label>
+      <textarea name="corps" class="input-field" rows="5" required placeholder="Explique la solution pas à pas, avec un exemple de code si utile…"></textarea>
+    </div>
+    <button class="btn btn-primary" type="submit" style="margin-top:.8rem;">Publier la réponse</button>
+  </form>
+</div>
+{% endblock %}

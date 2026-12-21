@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Entraide Q&R — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-help"/></svg></span>Entraide — Questions / Réponses par UE</div><a href="{{ url_for('qa.nouvelle') }}" class="btn btn-primary">+ Poser une question</a></div>
+<div class="page-body">
+  <form method="GET" class="card" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1.25rem;">
+    <div class="form-group" style="flex:2;min-width:180px;margin:0;"><label>Rechercher</label><input name="q" value="{{ q }}" class="input-field" placeholder="Mot-clé, fonction, exercice…"></div>
+    <div class="form-group" style="flex:1;min-width:140px;margin:0;"><label>Filière</label>
+      <select name="filiere" class="input-field"><option value="">Toutes</option>{% for f in filieres %}<option value="{{ f }}" {% if filiere==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+    <div class="form-group" style="flex:1;min-width:160px;margin:0;"><label>Matière</label>
+      <select name="matiere" class="input-field"><option value="">Toutes</option>{% for c in competences %}<option value="{{ c.id }}" {% if matiere_id==c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary" type="submit">Rechercher</button>
+  </form>
+
+  {% if questions %}
+    {% for question in questions %}
+    <a href="{{ url_for('qa.detail', qid=question.id) }}" style="text-decoration:none;color:inherit;">
+      <div class="card" style="margin-bottom:1rem;">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+          <strong style="flex:1;min-width:200px;">{{ question.titre }}</strong>
+          {% if question.statut == 'resolue' %}<span class="tag tag-green">✅ Résolue</span>{% else %}<span class="tag tag-blue">Ouverte</span>{% endif %}
+        </div>
+        <p style="font-size:.9rem;color:var(--text-soft);margin-top:.5rem;line-height:1.6;">{{ question.corps[:220] }}{% if question.corps|length > 220 %}…{% endif %}</p>
+        <div style="font-size:.82rem;color:var(--text-soft);margin-top:.6rem;">
+          Par {{ question.auteur.prenom }} {{ question.auteur.nom }} · {{ question.filiere }} — {{ question.niveau }}
+          {% if question.competence %} · {{ question.competence.nom }}{% endif %}
+          · {{ question.reponses|length }} réponse(s) · {{ question.date_creation.strftime('%d/%m/%Y') }}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><div class="icon">💬</div><p>Aucune question pour ces critères. Pose la première et débloque-toi en 10 minutes !</p>
+    <a href="{{ url_for('qa.nouvelle') }}" class="btn btn-primary" style="margin-top:1rem;">+ Poser une question</a></div>
+  {% endif %}
+</div>
+{% endblock %}

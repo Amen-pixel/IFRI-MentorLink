@@ -4,7 +4,7 @@
 {% block content %}
 {% set u = utilisateur or user or membre %}
 <div class="page-header">
-  <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>👤 Profil utilisateur</div>
+  <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>Profil de l'étudiant</div>
   <a href="javascript:history.back()" class="btn btn-ghost">← Retour</a>
 </div>
 
@@ -32,6 +32,9 @@
         <div style="color: var(--text-soft); font-size: 0.88rem; margin-top: 0.25rem;">
           {{ u.niveau }} — {{ u.filiere }}
         </div>
+        {% if u.badges() %}
+        <div style="margin-top:.5rem;">{% for b in u.badges() %}<span class="badge-chip">{{ b.icone }} {{ b.label }}</span>{% endfor %}</div>
+        {% endif %}
         <div style="color: var(--text-soft); font-size: 0.85rem; margin-top: 0.25rem;">
           📧 {{ u.email }}
         </div>

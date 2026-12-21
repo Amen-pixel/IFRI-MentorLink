@@ -59,10 +59,19 @@ def calculer_score(mentor, mentore):
 def proposer_matchs(mentore, top_n=10):
     candidats = User.query.filter(User.id != mentore.id, User.actif == True).all()
     resultats = []
+    sos_id = getattr(mentore, "sos_competence_id", None)
     for candidat in candidats:
         if any(uc.type == "maitrise" for uc in candidat.competences):
             score = calculer_score(candidat, mentore)
             if score > 0:
-                resultats.append({"mentor": candidat, "score": score})
+                entry = {"mentor": candidat, "score": score, "sos": False}
+                # Mode SOS Examens : le mentor couvrant la matière en
+                # difficulté passe en tête du matching (+15, plafond 100).
+                if getattr(mentore, "mode_sos_examen", False) and sos_id:
+                    maitrise_ids = {uc.competence_id for uc in candidat.competences if uc.type == "maitrise"}
+                    if sos_id in maitrise_ids:
+                        entry["score"] = min(100.0, score + 15)
+                        entry["sos"] = True
+                resultats.append(entry)
     resultats.sort(key=lambda x: x["score"], reverse=True)
     return resultats[:top_n]

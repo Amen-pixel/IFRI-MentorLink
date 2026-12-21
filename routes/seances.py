@@ -2,14 +2,78 @@
 routes/seances.py — Séances de tutorat structurées (agenda, Jitsi, évaluation)
 """
 import secrets
+import threading
+import time as _time
 from datetime import datetime, timedelta
+from urllib.parse import quote
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, Response, abort, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from models import db, User, Competence, SeanceTutorat, Match, notifier, heure_benin
 from algo_matching import calculer_score
 
 seances_bp = Blueprint("seances", __name__)
+
+
+def _fin(s):
+    return s.date_debut + timedelta(minutes=s.duree_minutes or 60)
+
+
+def _ics_dt(dt):
+    # Les dates sont stockées en heure du Bénin (UTC+1) : conversion UTC pour .ics/Google
+    return (dt - timedelta(hours=1)).strftime("%Y%m%dT%H%M%SZ")
+
+
+def lien_google_calendar(s):
+    details = (f"Mentor : {s.mentor.prenom} {s.mentor.nom} — Mentoré : {s.mentore.prenom} {s.mentore.nom}"
+               + (f" — {s.lien_visio}" if s.lien_visio else ""))
+    return ("https://calendar.google.com/calendar/render?action=TEMPLATE"
+            f"&text={quote(s.titre)}&dates={_ics_dt(s.date_debut)}/{_ics_dt(_fin(s))}"
+            f"&details={quote(details)}&location={quote(s.lieu or 'En ligne')}")
+
+
+def envoyer_rappels_une_heure():
+    """Rappel automatique ~1h avant chaque séance (e-mail/Telegram/WhatsApp
+    via notifier() selon les préférences de chaque participant). Idempotent
+    grâce à rappele_le. Retourne le nombre de séances rappelées."""
+    maintenant = heure_benin()
+    limite = maintenant + timedelta(minutes=65)
+    candidates = (SeanceTutorat.query
+                  .filter(SeanceTutorat.rappele_le.is_(None),
+                          SeanceTutorat.statut.in_(["planifiee", "confirmee"]),
+                          SeanceTutorat.date_debut > maintenant - timedelta(minutes=10),
+                          SeanceTutorat.date_debut <= limite)
+                  .all())
+    for s in candidates:
+        texte = (f"« {s.titre} » avec {s.mentor.prenom} {s.mentor.nom} / {s.mentore.prenom} {s.mentore.nom}"
+                 f" à {s.date_debut.strftime('%H:%M')}"
+                 + (f" — {s.lien_visio}" if s.lien_visio else ""))
+        for uid in (s.mentor_id, s.mentore_id):
+            # Chemin direct : url_for() exige un contexte de requête (la boucle
+            # d'arrière-plan n'en a pas), /seances est une route fixe.
+            notifier(uid, "⏰ Rappel : séance dans 1 heure", texte, "/seances")
+        s.rappele_le = maintenant
+    if candidates:
+        db.session.commit()
+    return len(candidates)
+
+
+def demarrer_boucle_rappels(app):
+    """Boucle d'arrière-plan (production) : vérifie les rappels chaque minute."""
+    def boucle():
+        while True:
+            try:
+                with app.app_context():
+                    envoyer_rappels_une_heure()
+            except Exception as e:
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
+                print("[rappels seances] erreur ignorée :", e)
+            _time.sleep(60)
+
+    threading.Thread(target=boucle, daemon=True).start()
 
 
 def _lien_jitsi(titre):
@@ -49,9 +113,40 @@ def _conflit_horaire(mentor_id, mentore_id, debut, duree_minutes):
     return None
 
 
+@seances_bp.route("/seances/<int:sid>/agenda.ics")
+@login_required
+def agenda_ics(sid):
+    s = db.get_or_404(SeanceTutorat, sid)
+    if current_user.id not in (s.mentor_id, s.mentore_id):
+        abort(403)
+    lignes = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//IFRI MentorLink//Seances//FR",
+        "BEGIN:VEVENT",
+        f"UID:seance-{s.id}@ifri-mentorlink",
+        f"DTSTAMP:{_ics_dt(heure_benin())}",
+        f"DTSTART:{_ics_dt(s.date_debut)}",
+        f"DTEND:{_ics_dt(_fin(s))}",
+        f"SUMMARY:{s.titre}",
+        f"DESCRIPTION:Mentor : {s.mentor.prenom} {s.mentor.nom} — Mentoré : {s.mentore.prenom} {s.mentore.nom}"
+        + (f"\\n{s.lien_visio}" if s.lien_visio else ""),
+        f"LOCATION:{s.lieu or 'En ligne'}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return Response("\r\n".join(lignes) + "\r\n", mimetype="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="seance-{s.id}.ics"'})
+
+
 @seances_bp.route("/seances")
 @login_required
 def liste():
+    # Rattrapage paresseux des rappels (en plus de la boucle d'arrière-plan)
+    try:
+        envoyer_rappels_une_heure()
+    except Exception:
+        db.session.rollback()
     comme_mentor = SeanceTutorat.query.filter_by(mentor_id=current_user.id).order_by(SeanceTutorat.date_debut.desc()).all()
     comme_mentore = SeanceTutorat.query.filter_by(mentore_id=current_user.id).order_by(SeanceTutorat.date_debut.desc()).all()
     prochaines = [s for s in (comme_mentor + comme_mentore)

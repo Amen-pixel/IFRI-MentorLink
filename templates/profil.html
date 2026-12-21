@@ -135,6 +135,42 @@
       <div id="newDispos"></div>
     </div>
 
+    <!-- Badges débloqués -->
+    {% if current_user.badges() %}
+    <div class="card-flat" style="margin-bottom:1.2rem;">
+      <h3 style="margin-bottom:.6rem;">🏆 Mes badges</h3>
+      {% for b in current_user.badges() %}<span class="badge-chip">{{ b.icone }} {{ b.label }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Mode SOS Examens -->
+    <div class="card-flat" style="margin-bottom:1.2rem;border-color:#D97706;">
+      <h3 style="margin-bottom:.4rem;">🚨 Mode SOS Examens</h3>
+      <p class="profile-photo-help" style="margin-bottom:.7rem;">En période de devoirs/examens, active ce mode : les mentors qui maîtrisent ta matière en difficulté passeront en tête de ton matching.</p>
+      <input type="hidden" name="sos_form" value="1">
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:700;margin-bottom:.7rem;">
+        <input type="checkbox" name="mode_sos_examen" {% if current_user.mode_sos_examen %}checked{% endif %}> Activer le mode SOS Examens
+      </label>
+      <div class="form-group" style="margin:0;">
+        <label>Matière en difficulté</label>
+        <select name="sos_competence_id" class="input-field">
+          <option value="">— Choisir la matière —</option>
+          {% for c in competences %}<option value="{{ c.id }}" {% if current_user.sos_competence_id==c.id %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Carte publique partageable -->
+    <div class="card-flat" style="margin-bottom:1.2rem;">
+      <h3 style="margin-bottom:.4rem;">🔗 Ma carte publique</h3>
+      <p class="profile-photo-help" style="margin-bottom:.7rem;">Un lien court à mettre sur ton CV ou LinkedIn : heures certifiées, badges, compétences et avis de tes mentorés.</p>
+      {% if current_user.slug %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('profil.carte_publique', slug=current_user.slug) }}" target="_blank" rel="noopener">Voir ma carte : /m/{{ current_user.slug }}</a>
+      {% else %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('profil.ma_carte') }}">Générer mon lien de carte</a>
+      {% endif %}
+    </div>
+
   </form>
 </div>
 {% endblock %}

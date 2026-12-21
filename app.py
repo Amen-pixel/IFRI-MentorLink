@@ -150,6 +150,8 @@ def create_app():
     from routes.ressources import ressources_bp
     from routes.seances    import seances_bp
     from routes.admin      import admin_bp
+    from routes.parcours   import parcours_bp
+    from routes.qa         import qa_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(profil_bp)
@@ -158,6 +160,16 @@ def create_app():
     app.register_blueprint(ressources_bp)
     app.register_blueprint(seances_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(parcours_bp)
+    app.register_blueprint(qa_bp)
+
+    from routes.seances import lien_google_calendar as _lien_google
+    app.jinja_env.globals["lien_google_calendar"] = _lien_google
+
+    # Rappels automatiques 1h avant les séances (boucle d'arrière-plan en prod)
+    if os.getenv("SEANCE_RAPPELS_LOOP") == "1":
+        from routes.seances import demarrer_boucle_rappels
+        demarrer_boucle_rappels(app)
 
     with app.app_context():
         # Crée les tables manquantes (Phase 1 : ressources_ue, seances_tutorat,

@@ -55,6 +55,9 @@ class User(UserMixin, db.Model):
     certifie_le      = db.Column(db.DateTime, default=None)
     certifie_par     = db.Column(db.Integer, db.ForeignKey("users.id"), default=None)
     matricule        = db.Column(db.String(30), default=None)
+    slug             = db.Column(db.String(80), unique=True, default=None)
+    mode_sos_examen  = db.Column(db.Boolean, default=False)
+    sos_competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), default=None)
     # Phase 5 : vérification e-mail institutionnelle + notifications externes
     email_verifie    = db.Column(db.Boolean, default=False)
     code_verif_hash  = db.Column(db.String(255), default=None)
@@ -75,6 +78,11 @@ class User(UserMixin, db.Model):
     seances_mentore = db.relationship("SeanceTutorat", backref="mentore", lazy="dynamic",
                                       foreign_keys="SeanceTutorat.mentore_id")
     notifications  = db.relationship("Notification",   backref="destinataire", lazy="dynamic")
+    parcours_comme_mentor  = db.relationship("Parcours", foreign_keys="Parcours.mentor_id", backref="mentor", lazy="dynamic")
+    parcours_comme_mentore = db.relationship("Parcours", foreign_keys="Parcours.mentore_id", backref="mentore", lazy="dynamic")
+    questions      = db.relationship("QuestionUE", backref="auteur", lazy="dynamic", foreign_keys="QuestionUE.user_id")
+    reponses       = db.relationship("ReponseUE", backref="auteur", lazy="dynamic", foreign_keys="ReponseUE.user_id")
+    sos_competence = db.relationship("Competence", foreign_keys=[sos_competence_id])
 
     @property
     def is_admin(self):
@@ -106,6 +114,49 @@ class User(UserMixin, db.Model):
             .scalar()
         )
         return round(float(val), 1) if val is not None else None
+
+    def assurer_slug(self):
+        """Slug public stable pour la carte partageable /m/<slug>."""
+        if self.slug:
+            return self.slug
+        import re as _re
+        import unicodedata as _ud
+        base = _ud.normalize("NFKD", f"{self.prenom} {self.nom}").encode("ascii", "ignore").decode()
+        base = _re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-") or "etudiant"
+        slug, n = base, 2
+        while User.query.filter(User.slug == slug, User.id != self.id).first():
+            slug = f"{base}-{n}"; n += 1
+        self.slug = slug
+        db.session.commit()
+        return slug
+
+    def seances_terminees_count(self):
+        return SeanceTutorat.query.filter_by(mentor_id=self.id, statut="terminee").count()
+
+    def ressources_validees_count(self):
+        return RessourceUE.query.filter_by(user_id=self.id, statut="validee").count()
+
+    def reponses_acceptees_count(self):
+        return ReponseUE.query.filter_by(user_id=self.id, acceptee=True).count()
+
+    def badges(self):
+        """Badges de palier débloqués (gamification académique)."""
+        heures = self.heures_validees()
+        note = self.note_moyenne()
+        badges = []
+        if self.mentor_certifie:
+            badges.append({"code": "certifie", "label": "Mentor Certifié IFRI", "icone": "🎓"})
+        if self.seances_terminees_count() >= 1:
+            badges.append({"code": "premier_pas", "label": "Premier pas", "icone": "🌱"})
+        if heures >= 10:
+            badges.append({"code": "pedagogue", "label": "Pédagogue — 10h validées", "icone": "📚"})
+        if heures >= 25 and note is not None and note >= 4.8:
+            badges.append({"code": "elite", "label": "Mentor d'Élite", "icone": "🏆"})
+        if self.ressources_validees_count() >= 5:
+            badges.append({"code": "contributeur_ue", "label": "Contributeur UE", "icone": "📖"})
+        if self.reponses_acceptees_count() >= 5:
+            badges.append({"code": "repondant_confirme", "label": "Répondant confirmé", "icone": "✅"})
+        return badges
 
     def maitrisees(self):
         return (
@@ -250,12 +301,81 @@ class SeanceTutorat(db.Model):
     lien_visio    = db.Column(db.String(500), default=None)
     statut        = db.Column(db.String(20), default="planifiee", nullable=False)  # planifiee|confirmee|terminee|annulee
     note          = db.Column(db.Integer, default=None)  # 1..5, posée par le mentoré
+    rappele_le    = db.Column(db.DateTime, default=None)  # rappel 1h avant (agenda)
     objectif_atteint = db.Column(db.Boolean, default=None)
     compte_rendu  = db.Column(db.Text, default=None)
     date_creation = db.Column(db.DateTime, default=heure_benin)
 
     competence = db.relationship("Competence", backref="seances")
 
+
+
+# ── Parcours de progression par matière (EdTech) ─────────────
+class Parcours(db.Model):
+    __tablename__ = "parcours"
+    id            = db.Column(db.Integer, primary_key=True)
+    mentor_id     = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    mentore_id    = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), default=None)
+    titre         = db.Column(db.String(200), nullable=False)
+    objectif_global = db.Column(db.Text, default=None)
+    statut        = db.Column(db.String(20), default="en_cours", nullable=False)  # en_cours|termine|abandonne
+    date_creation = db.Column(db.DateTime, default=heure_benin)
+
+    competence = db.relationship("Competence", backref="parcours")
+    etapes = db.relationship("EtapeParcours", backref="parcours", lazy="select",
+                             order_by="EtapeParcours.ordre", cascade="all, delete-orphan")
+
+    def progression(self):
+        """Pourcentage d'étapes terminées (0-100)."""
+        total = len(self.etapes)
+        if not total:
+            return 0
+        faites = sum(1 for e in self.etapes if e.statut == "terminee")
+        return round(faites / total * 100)
+
+
+class EtapeParcours(db.Model):
+    __tablename__ = "etapes_parcours"
+    id          = db.Column(db.Integer, primary_key=True)
+    parcours_id = db.Column(db.Integer, db.ForeignKey("parcours.id"), nullable=False)
+    ordre       = db.Column(db.Integer, nullable=False, default=1)
+    titre       = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, default=None)
+    statut      = db.Column(db.String(20), default="a_faire", nullable=False)  # a_faire|en_cours|terminee
+    note        = db.Column(db.Text, default=None)  # compte-rendu partagé de l'étape
+    seance_id   = db.Column(db.Integer, db.ForeignKey("seances_tutorat.id"), default=None)
+    validee_le  = db.Column(db.DateTime, default=None)
+
+    seance = db.relationship("SeanceTutorat")
+
+
+# ── Entraide Q&R par UE ──────────────────────────────────────
+class QuestionUE(db.Model):
+    __tablename__ = "questions_ue"
+    id            = db.Column(db.Integer, primary_key=True)
+    user_id       = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    competence_id = db.Column(db.Integer, db.ForeignKey("competences.id"), default=None)
+    titre         = db.Column(db.String(300), nullable=False)
+    corps         = db.Column(db.Text, nullable=False)
+    filiere       = db.Column(db.String(20), default="GL")
+    niveau        = db.Column(db.String(10), default="L1")
+    statut        = db.Column(db.String(20), default="ouverte", nullable=False)  # ouverte|resolue
+    date_creation = db.Column(db.DateTime, default=heure_benin)
+
+    competence = db.relationship("Competence", backref="questions")
+    reponses = db.relationship("ReponseUE", backref="question", lazy="select",
+                               order_by="ReponseUE.date_creation", cascade="all, delete-orphan")
+
+
+class ReponseUE(db.Model):
+    __tablename__ = "reponses_ue"
+    id            = db.Column(db.Integer, primary_key=True)
+    question_id   = db.Column(db.Integer, db.ForeignKey("questions_ue.id"), nullable=False)
+    user_id       = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    corps         = db.Column(db.Text, nullable=False)
+    acceptee      = db.Column(db.Boolean, default=False)
+    date_creation = db.Column(db.DateTime, default=heure_benin)
 
 # ── Notification interne ─────────────────────────────────────
 class Notification(db.Model):

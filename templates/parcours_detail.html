@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ parcours.titre }} — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-steps"/></svg></span>{{ parcours.titre }}</div><a href="{{ url_for('parcours.liste') }}" class="btn btn-ghost">← Mes parcours</a></div>
+<div class="page-body">
+  <div class="card" style="margin-bottom:1.2rem;">
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+      {% if parcours.competence %}<span class="tag tag-blue">{{ parcours.competence.nom }}</span>{% endif %}
+      <span class="tag {% if parcours.statut=='termine' %}tag-green{% elif parcours.statut=='abandonne' %}tag-red{% else %}tag-blue{% endif %}">{{ {'en_cours':'En cours','termine':'Terminé','abandonne':'Abandonné'}[parcours.statut] }}</span>
+      <span style="font-size:.88rem;color:var(--text-soft);">Mentor : {{ parcours.mentor.prenom }} {{ parcours.mentor.nom }} · Mentoré : {{ parcours.mentore.prenom }} {{ parcours.mentore.nom }}</span>
+    </div>
+    {% if parcours.objectif_global %}<p style="margin-top:.7rem;line-height:1.65;">🎯 <strong>Objectif :</strong> {{ parcours.objectif_global }}</p>{% endif %}
+    <div class="score-bar-wrap" style="margin-top:1rem;">
+      <div class="score-bar" style="height:12px;"><div class="score-fill" style="width:{{ parcours.progression() }}%"></div></div>
+      <div class="score-label-row"><span>Progression du parcours</span><span style="color:var(--accent);font-weight:800;">{{ parcours.progression() }}%</span></div>
+    </div>
+    {% if parcours.statut == 'en_cours' %}
+    <form method="POST" action="{{ url_for('parcours.abandonner', pid=parcours.id) }}" style="margin-top:.8rem;" onsubmit="return confirm('Abandonner ce parcours ?');">
+      <button class="btn btn-danger btn-sm" type="submit">Abandonner le parcours</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% for e in parcours.etapes %}
+  <div class="card-flat" style="margin-bottom:1rem;">
+    <div style="display:flex;gap:.8rem;align-items:flex-start;flex-wrap:wrap;">
+      <span style="width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:{% if e.statut=='terminee' %}var(--accent);color:#fff;{% else %}var(--bg-card);border:2px solid var(--border-color);color:var(--text-soft);{% endif %}">{{ '✓' if e.statut=='terminee' else e.ordre }}</span>
+      <div style="flex:1;min-width:220px;">
+        <strong>{{ e.titre }}</strong>
+        <span class="tag {% if e.statut=='terminee' %}tag-green{% elif e.statut=='en_cours' %}tag-blue{% else %}tag-gray{% endif %}" style="margin-left:.4rem;">{{ {'a_faire':'À faire','en_cours':'En cours','terminee':'Terminée ✓'}[e.statut] }}</span>
+        {% if e.description %}<p style="font-size:.88rem;color:var(--text-soft);margin-top:.3rem;">{{ e.description }}</p>{% endif %}
+        {% if e.note %}<p style="font-size:.9rem;margin-top:.5rem;background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;padding:.6rem .8rem;">📝 {{ e.note }}</p>{% endif %}
+        {% if e.seance %}<p class="stat-hint" style="margin-top:.35rem;">Séance liée : « {{ e.seance.titre }} » le {{ e.seance.date_debut.strftime('%d/%m/%Y à %H:%M') }}</p>{% endif %}
+        {% if e.validee_le %}<p class="stat-hint" style="margin-top:.2rem;">Validée le {{ e.validee_le.strftime('%d/%m/%Y à %H:%M') }}</p>{% endif %}
+      </div>
+    </div>
+    {% if parcours.statut == 'en_cours' %}
+    <form method="POST" action="{{ url_for('parcours.changer_etape', pid=parcours.id, eid=e.id) }}" style="margin-top:.9rem;border-top:1px solid var(--border-color);padding-top:.8rem;">
+      <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;">
+        <div class="form-group" style="margin:0;"><label>Statut de l’étape</label>
+          <select name="statut" class="input-field">
+            <option value="a_faire" {% if e.statut=='a_faire' %}selected{% endif %}>À faire</option>
+            <option value="en_cours" {% if e.statut=='en_cours' %}selected{% endif %}>En cours</option>
+            <option value="terminee" {% if e.statut=='terminee' %}selected{% endif %}>Marquer comme terminée ✓</option>
+          </select></div>
+        <div class="form-group" style="margin:0;"><label>Séance liée (optionnel)</label>
+          <select name="seance_id" class="input-field">
+            <option value="">— Aucune —</option>
+            {% for s in seances_pair %}<option value="{{ s.id }}" {% if e.seance_id==s.id %}selected{% endif %}>{{ s.titre }} · {{ s.date_debut.strftime('%d/%m %H:%M') }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div class="form-group" style="margin-top:.6rem;"><label>Note / compte-rendu de l’étape (visible par les deux)</label>
+        <textarea name="note" class="input-field" rows="2" placeholder="Ce qui a été vu, les points à retravailler…">{{ e.note or '' }}</textarea></div>
+      <button class="btn btn-primary btn-sm" type="submit">Valider l’étape</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

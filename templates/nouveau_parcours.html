@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Nouveau parcours — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-steps"/></svg></span>Nouveau parcours de progression</div><a href="{{ url_for('parcours.liste') }}" class="btn btn-ghost">← Mes parcours</a></div>
+<div class="page-body" style="max-width:760px;">
+  <form method="POST" class="card">
+    <div class="alert alert-info">Ex. « Maîtriser les pointeurs en C » : 1. Bases mémoire → 2. Tableaux &amp; pointeurs → 3. Exercices types examen → 4. Mini-test blanc. Chaque étape se valide après la séance correspondante, avec un petit compte-rendu partagé.</div>
+    <div class="form-group"><label>Titre du parcours *</label><input name="titre" class="input-field" required placeholder="Ex. Maîtriser les pointeurs en C"></div>
+    <div class="form-group"><label>Objectif global</label><textarea name="objectif_global" class="input-field" rows="2" placeholder="Où veux-tu arriver à la fin du parcours ?"></textarea></div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Matière / compétence</label>
+        <select name="competence_id" class="input-field"><option value="">— Aucune —</option>{% for c in competences %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Je suis…</label>
+        <select name="sens" class="input-field">
+          <option value="mentore">Le mentoré (je choisis mon mentor)</option>
+          <option value="mentor">Le mentor (je choisis qui j’accompagne)</option>
+        </select></div>
+    </div>
+    <div class="form-group"><label>Partenaire *</label>
+      <select name="partenaire_id" class="input-field" required>
+        <option value="">Choisir…</option>
+        {% for u in partenaires %}<option value="{{ u.id }}">{{ u.prenom }} {{ u.nom }} ({{ u.niveau }} — {{ u.filiere }})</option>{% endfor %}
+      </select></div>
+    <h3 style="margin:1.2rem 0 .6rem;">Les étapes du parcours (3 à 5)</h3>
+    {% for i in range(1, 6) %}
+    <div class="form-group"><label>Étape {{ i }}{% if i > 1 %} <span style="color:var(--text-muted);font-weight:600;">(optionnel)</span>{% endif %}</label>
+      <input name="etape{{ i }}" class="input-field" {% if i == 1 %}required{% endif %} placeholder="Ex. Bases mémoire"></div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">🎯 Créer le parcours</button>
+  </form>
+</div>
+{% endblock %}

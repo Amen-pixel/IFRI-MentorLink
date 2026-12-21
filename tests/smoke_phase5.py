@@ -237,6 +237,119 @@ with app.app_context():
 r = client.get("/dashboard")
 verifie("dashboard : notification lue éteinte (classe lue)", b"notif-row lue" in r.data or b"lue" in r.data)
 
+# ── EdTech : parcours, agenda .ics, rappel 1h, SOS, Q&R, carte publique ──
+with app.app_context():
+    from models import Competence as _Comp, Parcours as _Parc
+    _python = _Comp.query.filter_by(nom="Python").first()
+    _pid_comp = _python.id if _python else ""
+
+r = client.post("/parcours/nouveau", data={
+    "titre": "Maîtriser les pointeurs en C", "sens": "mentore",
+    "partenaire_id": str(autre_id), "competence_id": str(_pid_comp),
+    "etape1": "Bases mémoire", "etape2": "Tableaux et pointeurs",
+    "etape3": "Exercices types examen", "etape4": "Mini-test blanc",
+}, follow_redirects=False)
+verifie("parcours cree -> detail", r.status_code == 302 and "/parcours/" in r.headers["Location"])
+_parcours_url = r.headers["Location"]
+with app.app_context():
+    from models import Parcours as _Parc2
+    _parc = _Parc2.query.order_by(_Parc2.id.desc()).first()
+    _parc_id, _etape1_id = _parc.id, _parc.etapes[0].id
+    verifie("parcours : 4 etapes, progression 0%", len(_parc.etapes) == 4 and _parc.progression() == 0)
+
+r = client.post(f"/parcours/{_parc_id}/etape/{_etape1_id}/statut",
+                data={"statut": "terminee", "note": "Bases vues en seance, OK."}, follow_redirects=False)
+with app.app_context():
+    from models import Parcours as _Parc3
+    verifie("parcours : etape terminee -> progression 25%", _Parc3.query.get(_parc_id).progression() == 25)
+r = client.get(_parcours_url)
+verifie("parcours detail : barre de progression visible", b"25%" in r.data and "Bases mémoire".encode() in r.data)
+
+# Agenda .ics + Google Calendar sur la séance longue
+with app.app_context():
+    from models import SeanceTutorat as _ST
+    from datetime import timedelta as _td
+    from models import heure_benin as _hb
+    _seance = _ST.query.filter_by(titre="Long cours du matin").order_by(_ST.date_debut).first()
+    _sid = _seance.id
+    _seance.date_debut = _hb() + _td(minutes=30)
+    _seance.rappele_le = None
+    db.session.commit()
+r = client.get(f"/seances/{_sid}/agenda.ics")
+verifie("agenda .ics genere", r.status_code == 200 and b"BEGIN:VCALENDAR" in r.data and b"Long cours du matin" in r.data)
+# Rappel automatique 1h avant (idemopotent)
+with app.app_context():
+    from routes.seances import envoyer_rappels_une_heure
+    from models import Notification as _Notif
+    _avant = _Notif.query.filter_by(user_id=autre_id).filter(_Notif.titre.like("%Rappel : séance%")).count()
+    envoyer_rappels_une_heure()
+    _apres = _Notif.query.filter_by(user_id=autre_id).filter(_Notif.titre.like("%Rappel : séance%")).count()
+    envoyer_rappels_une_heure()
+    _apres2 = _Notif.query.filter_by(user_id=autre_id).filter(_Notif.titre.like("%Rappel : séance%")).count()
+    verifie("rappel 1h avant envoye une seule fois", _apres == _avant + 1 and _apres2 == _apres)
+
+r = client.get("/seances")
+verifie("boutons agenda + Google Calendar sur la liste", b"agenda.ics" in r.data and b"Google Calendar" in r.data)
+
+
+# Mode SOS Examens : le mentor couvrant la matière passe en tête (+15)
+with app.app_context():
+    from models import User as _U2, UserCompetence as _UC, Competence as _C2
+    _m = _U2.query.get(autre_id)
+    _py = _C2.query.filter_by(nom="Python").first()
+    if not _UC.query.filter_by(user_id=_m.id, competence_id=_py.id, type="maitrise").first():
+        db.session.add(_UC(user_id=_m.id, competence_id=_py.id, type="maitrise"))
+    _me = _U2.query.get(uid)
+    _me.mode_sos_examen = True
+    _me.sos_competence_id = _py.id
+    db.session.commit()
+    from algo_matching import proposer_matchs as _pm
+    _top = _pm(_me, top_n=3)
+    verifie("SOS Examens : mentor de la matière boosté en tête",
+            bool(_top) and _top[0]["mentor"].id == autre_id and _top[0].get("sos") is True)
+
+# Entraide Q&R : question -> réponse mentor -> acceptée par l'auteur
+r = client.post("/qa/nouvelle", data={
+    "titre": "Boucle qui plante en C", "corps": "Mon tableau depasse la taille, segmentation fault ligne 42.",
+    "competence_id": str(_pid_comp), "filiere": "GL", "niveau": "L2",
+}, follow_redirects=False)
+verifie("Q&R : question publiee", r.status_code == 302 and "/qa/" in r.headers["Location"])
+_qurl = r.headers["Location"]
+with app.app_context():
+    from models import QuestionUE as _Q
+    _qid = _Q.query.order_by(_Q.id.desc()).first().id
+
+client.get("/deconnexion")
+r = client.post("/connexion", data={"identifiant": "mentor.certifie@ifri-mentorlink.local", "mot_de_passe": "Mentor123!"}, follow_redirects=False)
+verifie("Q&R : mentor connecte pour repondre", r.status_code == 302)
+r = client.post(f"/qa/{_qid}/repondre", data={"corps": "Tu depasses la taille allouee : borne ton indice avec la taille du tableau."}, follow_redirects=False)
+verifie("Q&R : reponse publiee", r.status_code == 302)
+
+client.get("/deconnexion")
+r = client.post("/connexion", data={"identifiant": "phase5@test.local", "mot_de_passe": "secret123"}, follow_redirects=False)
+verifie("Q&R : auteur reconnecte", r.status_code == 302)
+with app.app_context():
+    from models import ReponseUE as _Rep, User as _U3
+    _rep = _Rep.query.filter_by(question_id=_qid).order_by(_Rep.id.desc()).first()
+    _rid = _rep.id if _rep else None
+r = client.post(f"/qa/reponses/{_rid}/accepter", follow_redirects=False)
+with app.app_context():
+    from models import User as _U4
+    _mentor = _U4.query.get(autre_id)
+    verifie("Q&R : reponse validee, points de reputation au mentor",
+            r.status_code == 302 and _mentor.reponses_acceptees_count() >= 1)
+
+# Carte publique partageable
+r = client.get("/profil/ma-carte", follow_redirects=False)
+verifie("carte publique : slug genere (/m/...)", r.status_code == 302 and "/m/" in r.headers["Location"])
+r = client.get(r.headers["Location"])
+verifie("carte publique accessible : nom + heures + QR",
+        r.status_code == 200 and b"Heures de mentorat" in r.data and b"data:image/png" in r.data)
+
+# Classement Top Mentors
+r = client.get("/classement")
+verifie("classement Top Mentors affiche", r.status_code == 200 and b"Top Mentors du mois" in r.data)
+
 client.get("/deconnexion")
 r = client.post("/connexion", data={"identifiant": "admin@ifri-mentorlink.local", "mot_de_passe": "Admin123!"}, follow_redirects=False)
 verifie("login admin démo", r.status_code == 302)

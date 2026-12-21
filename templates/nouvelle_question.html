@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Poser une question — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-help"/></svg></span>Poser une question</div><a href="{{ url_for('qa.liste') }}" class="btn btn-ghost">← Entraide</a></div>
+<div class="page-body" style="max-width:760px;">
+  <form method="POST" class="card">
+    <div class="alert alert-info">Un bloc de code, un exercice qui coince, un rendu pour demain ? Décris ton blocage : un mentor peut te débloquer en quelques minutes, sans séance d’une heure.</div>
+    <div class="form-group"><label>Titre de la question *</label><input name="titre" class="input-field" required placeholder="Ex. Pourquoi ma boucle for sur un tableau C plante à l’indice 10 ?"></div>
+    <div class="responsive-two-col" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;">
+      <div class="form-group"><label>Matière / UE</label>
+        <select name="competence_id" class="input-field"><option value="">— Choisir —</option>{% for c in competences %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Filière</label>
+        <select name="filiere" class="input-field">{% for f in filieres %}<option value="{{ f }}" {% if current_user.filiere==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Niveau</label>
+        <select name="niveau" class="input-field">{% for n in niveaux %}<option value="{{ n }}" {% if current_user.niveau==n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-group"><label>Détail du blocage *</label>
+      <textarea name="corps" class="input-field" rows="8" required placeholder="Colle ton code, l’énoncé de l’exercice, ce que tu as déjà essayé, le message d’erreur…"></textarea></div>
+    <button class="btn btn-primary" type="submit">Publier la question</button>
+  </form>
+</div>
+{% endblock %}

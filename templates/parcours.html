@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Mes parcours — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-steps"/></svg></span>Mes parcours de progression</div><a href="{{ url_for('parcours.nouveau') }}" class="btn btn-primary">+ Nouveau parcours</a></div>
+<div class="page-body">
+  {% if parcours_list %}
+    {% for p in parcours_list %}
+    <a href="{{ url_for('parcours.detail', pid=p.id) }}" style="text-decoration:none;color:inherit;">
+      <div class="card" style="margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
+          <div>
+            <strong style="font-size:1.05rem;">{{ p.titre }}</strong>
+            {% if p.competence %}<span class="tag tag-blue" style="margin-left:.4rem;">{{ p.competence.nom }}</span>{% endif %}
+            <div style="font-size:.88rem;color:var(--text-soft);margin-top:.25rem;">
+              Mentor : {{ p.mentor.prenom }} {{ p.mentor.nom }} · Mentoré : {{ p.mentore.prenom }} {{ p.mentore.nom }}
+            </div>
+          </div>
+          <span class="tag {% if p.statut=='termine' %}tag-green{% elif p.statut=='abandonne' %}tag-red{% else %}tag-blue{% endif %}">{{ {'en_cours':'En cours','termine':'Terminé','abandonne':'Abandonné'}[p.statut] }}</span>
+        </div>
+        <div class="score-bar-wrap" style="margin-top:.8rem;">
+          <div class="score-bar"><div class="score-fill" style="width:{{ p.progression() }}%"></div></div>
+          <div class="score-label-row"><span>{{ p.etapes|length }} étape(s)</span><span style="color:var(--accent);font-weight:700;">{{ p.progression() }}%</span></div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><div class="icon">🎯</div><p>Aucun parcours pour le moment. Crée ton premier plan de progression par matière !</p>
+    <a href="{{ url_for('parcours.nouveau') }}" class="btn btn-primary" style="margin-top:1rem;">+ Créer un parcours</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Top Mentors — IFRI MentorLink{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-trophy"/></svg></span>Top Mentors du mois</div></div>
+<div class="page-body">
+  <p style="color:var(--text-soft);margin-bottom:1.2rem;line-height:1.65;">
+    Classement des mentors les plus actifs de <strong style="color:var(--text-main);">{{ mois }}</strong>, par filière.
+    Heures validées ce mois-ci, notes des mentorés et badges débloqués&nbsp;: la saine émulation IFRI 🏆
+  </p>
+
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.4rem;">
+    <a href="{{ url_for('parcours.classement') }}" class="btn {% if not filiere %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Toutes les filières</a>
+    {% for f in filieres %}
+      <a href="{{ url_for('parcours.classement', filiere=f) }}" class="btn btn-sm {% if filiere==f %}btn-primary{% else %}btn-ghost{% endif %}">{{ f }}</a>
+    {% endfor %}
+  </div>
+
+  {% if lignes %}
+    {% set podium = lignes[:3] %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:1rem;margin-bottom:1.5rem;">
+      {% for l in podium %}
+      <div class="card" style="text-align:center;{% if loop.index==1 %}border:2px solid #D97706;{% endif %}">
+        <div style="font-size:2rem;">{{ ['🥇','🥈','🥉'][loop.index0] }}</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;margin:.3rem 0;">{{ l.user.prenom }} {{ l.user.nom }}{% if l.user.mentor_certifie %} 🎓{% endif %}</div>
+        <div style="color:var(--text-soft);font-size:.88rem;">{{ l.user.filiere }} · {{ l.user.niveau }}</div>
+        <div style="margin-top:.6rem;"><strong style="color:var(--accent);font-size:1.3rem;">{{ l.heures_mois }} h</strong> <span style="color:var(--text-soft);">ce mois-ci</span></div>
+        <div class="stat-hint" style="margin-top:.3rem;">{{ l.note if l.note is not none else '—' }}/5 ⭐ · {{ l.seances_mois }} séance(s) ce mois-ci</div>
+        {% if l.badges %}<div style="margin-top:.6rem;display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;">{% for b in l.badges %}<span class="tag tag-orange">{{ b.icone }} {{ b.label }}</span>{% endfor %}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="table-wrap card" style="padding:.5rem 1rem;">
+      <table>
+        <thead><tr><th>#</th><th>Mentor</th><th>Filière</th><th>Heures (mois)</th><th>Heures totales</th><th>Note moy.</th><th>Séances (mois)</th><th>Badges</th></tr></thead>
+        <tbody>
+          {% for l in lignes %}
+          <tr>
+            <td><strong>{{ loop.index }}</strong></td>
+            <td><strong>{{ l.user.prenom }} {{ l.user.nom }}</strong>{% if l.user.mentor_certifie %} 🎓{% endif %}</td>
+            <td>{{ l.user.filiere }} · {{ l.user.niveau }}</td>
+            <td>{{ l.heures_mois }} h</td>
+            <td>{{ l.heures_total }} h</td>
+            <td>{% if l.note is not none %}{{ l.note }}/5 ⭐{% else %}—{% endif %}</td>
+            <td>{{ l.seances_mois }}</td>
+            <td>{% for b in l.badges %}<span class="tag tag-gray" style="margin:.1rem;">{{ b.icone }} {{ b.label }}</span>{% endfor %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><div class="icon">🏆</div><p>Aucun mentor actif ce mois-ci pour ce filtre. À toi de lancer la course !</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -17,6 +17,12 @@
         </div>
         {% if s.description %}<p style="font-size:.88rem;margin-top:.4rem;">{{ s.description }}</p>{% endif %}
         {% if s.lien_visio %}<div style="margin-top:.5rem;"><a class="btn btn-primary btn-sm" href="{{ s.lien_visio }}" target="_blank" rel="noopener">🎥 Rejoindre la visio (Jitsi)</a></div>{% endif %}
+        {% if s.statut in ['planifiee','confirmee'] %}
+        <div style="margin-top:.5rem;display:flex;gap:.4rem;flex-wrap:wrap;">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('seances.agenda_ics', sid=s.id) }}">📅 Ajouter à mon agenda (.ics)</a>
+          <a class="btn btn-outline btn-sm" href="{{ lien_google_calendar(s) }}" target="_blank" rel="noopener">📆 Google Calendar</a>
+        </div>
+        {% endif %}
         {% if s.statut == 'terminee' %}
           <div style="font-size:.85rem;margin-top:.5rem;">
             {% if s.note %}⭐ Note : <strong>{{ s.note }}/5</strong>{% endif %}

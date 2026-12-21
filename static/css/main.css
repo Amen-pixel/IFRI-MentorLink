@@ -970,3 +970,7 @@ body.chat-page .time-strip { display: none; }
   .time-strip { padding: 8px 16px; gap: 8px; font-size: .85rem; }
   .time-strip-date { display: none; }
 }
+
+/* Badges de palier (profil, vue publique) */
+.badge-chip { display: inline-flex; align-items: center; gap: .35rem; background: #FEF3C7; color: #92400E; border: 1px solid #D97706; border-radius: 999px; padding: .3rem .7rem; font-size: .82rem; font-weight: 800; margin: 0 .3rem .45rem 0; }
+[data-theme="dark"] .badge-chip { background: rgba(251,191,36,.15); color: #FBBF24; }

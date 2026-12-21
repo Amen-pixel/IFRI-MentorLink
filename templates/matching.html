@@ -46,7 +46,7 @@
             </div>
             <div class="score-label-row">
               <span>Compatibilité</span>
-              <span style="color:var(--orange);font-weight:700;">{{ s.score }}%</span>
+              <span style="color:var(--orange);font-weight:700;">{{ s.score }}%{% if s.sos %} <span class="tag tag-red">🚨 SOS Examens</span>{% endif %}</span>
             </div>
           </div>
         </div>

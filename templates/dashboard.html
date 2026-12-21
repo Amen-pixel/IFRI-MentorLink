@@ -98,7 +98,7 @@
             <div style="font-size:0.75rem;color:var(--text-soft);">{{ s.mentor.niveau }} — {{ s.mentor.filiere }}</div>
             <div class="score-bar-wrap">
               <div class="score-bar"><div class="score-fill" style="width:{{ s.score }}%"></div></div>
-              <div class="score-label-row"><span>Compatibilité</span><span style="color:var(--orange);font-weight:700;">{{ s.score }}%</span></div>
+              <div class="score-label-row"><span>Compatibilité</span><span style="color:var(--orange);font-weight:700;">{{ s.score }}%{% if s.sos %} <span class="tag tag-red">🚨 SOS Examens</span>{% endif %}</span></div>
             </div>
           </div>
           <form method="POST" action="{{ url_for('matching.contacter', mentor_id=s.mentor.id) }}">

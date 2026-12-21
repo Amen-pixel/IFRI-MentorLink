@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <script>
+    try {
+      var t = localStorage.getItem('mentorlink-theme');
+      var dark = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  </script>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="theme-color" content="#047857"/>
+  <title>{{ user.prenom }} {{ user.nom }} — IFRI MentorLink</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  <style>
+    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 28px 16px 48px; }
+    .carte-wrap { width: 100%; max-width: 720px; }
+    .carte-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .carte-hero { background: var(--gradient-dark); color: #fff; border-radius: 24px; padding: 2rem; text-align: center; box-shadow: var(--shadow-lg); }
+    .carte-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid rgba(255,255,255,.85); background: #fff; margin: 0 auto 1rem; display: block; }
+    .carte-initiales { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; background: rgba(255,255,255,.18); border: 4px solid rgba(255,255,255,.85); margin: 0 auto 1rem; }
+    .carte-nom { font-family: 'Syne', sans-serif; font-size: 1.9rem; font-weight: 800; margin: 0 0 .3rem; }
+    .carte-sous { color: rgba(255,255,255,.88); font-weight: 600; }
+    .carte-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 1rem; margin: 1.2rem 0; }
+    .carte-stat { background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 16px; padding: 1rem; text-align: center; }
+    .carte-stat .v { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+    .carte-stat .l { font-size: .78rem; color: var(--text-soft); margin-top: .2rem; }
+    .carte-section { background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 18px; padding: 1.4rem; margin-bottom: 1rem; }
+    .carte-section h2 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: .8rem; }
+    .badge-chip { display: inline-flex; align-items: center; gap: .35rem; background: #FEF3C7; color: #92400E; border: 1px solid #D97706; border-radius: 999px; padding: .3rem .7rem; font-size: .82rem; font-weight: 800; margin: 0 .3rem .4rem 0; }
+    [data-theme="dark"] .badge-chip { background: rgba(251,191,36,.15); color: #FBBF24; }
+  </style>
+</head>
+<body>
+  <div class="carte-wrap">
+    <div class="carte-toolbar">
+      <span style="font-weight:800;">🎓 IFRI MentorLink</span>
+      <span style="display:flex;gap:.5rem;align-items:center;">
+        <button type="button" class="theme-toggle-btn" data-music-toggle aria-label="Activer la musique" title="Musique de fond">🔇</button>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Basculer entre thème clair et sombre" title="Thème clair / sombre">🌙</button>
+      </span>
+    </div>
+
+    <div class="carte-hero">
+      {% if user.photo_profil %}
+        <img class="carte-photo" src="{{ photo_url(user.photo_profil) }}" alt="Photo de {{ user.prenom }} {{ user.nom }}">
+      {% else %}
+        <div class="carte-initiales" aria-hidden="true">{{ user.prenom[0]|upper }}{{ user.nom[0]|upper }}</div>
+      {% endif %}
+      <h1 class="carte-nom">{{ user.prenom }} {{ user.nom }} {% if user.mentor_certifie %}🎓{% endif %}</h1>
+      <div class="carte-sous">{{ user.filiere }} — {{ user.niveau }}{% if user.mentor_certifie %} · Mentor Certifié IFRI{% endif %}</div>
+      {% if user.bio %}<p style="margin-top:.8rem;color:rgba(255,255,255,.92);line-height:1.65;max-width:520px;margin-left:auto;margin-right:auto;">{{ user.bio }}</p>{% endif %}
+    </div>
+
+    <div class="carte-stats">
+      <div class="carte-stat"><div class="v">{{ user.heures_validees() }} h</div><div class="l">Heures de mentorat validées</div></div>
+      <div class="carte-stat"><div class="v">{{ user.note_moyenne() if user.note_moyenne() is not none else '—' }}{% if user.note_moyenne() is not none %}<span style="font-size:1rem;">/5 ⭐</span>{% endif %}</div><div class="l">Note moyenne des mentorés</div></div>
+      <div class="carte-stat"><div class="v">{{ user.seances_terminees_count() }}</div><div class="l">Séances terminées</div></div>
+      <div class="carte-stat"><div class="v">{{ user.ressources_validees_count() }}</div><div class="l">Ressources UE publiées</div></div>
+    </div>
+
+    {% if user.badges() %}
+    <div class="carte-section">
+      <h2>🏆 Badges débloqués</h2>
+      {% for b in user.badges() %}<span class="badge-chip">{{ b.icone }} {{ b.label }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% set mait = user.maitrisees() %}
+    {% if mait %}
+    <div class="carte-section">
+      <h2>✅ Compétences maîtrisées</h2>
+      {% for c in mait %}<span class="tag tag-green" style="margin:.15rem;">{{ c.nom }}</span>{% endfor %}
+      {% if user.reponses_acceptees_count() %}<p class="stat-hint" style="margin-top:.7rem;">💬 {{ user.reponses_acceptees_count() }} réponse(s) validée(s) dans l’entraide Q&amp;R</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if avis %}
+    <div class="carte-section">
+      <h2>⭐ Avis de ses mentorés</h2>
+      {% for s in avis %}
+      <div style="padding:.6rem 0;border-bottom:1px solid var(--border-color);">
+        <strong>{{ s.note }}/5 ⭐</strong> <span style="color:var(--text-soft);">— {{ s.titre }} (avec {{ s.mentore.prenom }} {{ s.mentore.nom }})</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="carte-section" style="text-align:center;">
+      <h2>Vérifié par IFRI MentorLink</h2>
+      {% if qr_data %}<img src="{{ qr_data }}" alt="QR code de cette carte" style="width:150px;height:150px;margin:.4rem auto;display:block;">{% endif %}
+      <p style="color:var(--text-soft);font-size:.88rem;word-break:break-all;">{{ request.url }}</p>
+      <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
+        <a href="{{ url_for('auth.inscription') }}" class="btn btn-primary">Rejoindre IFRI MentorLink</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Se connecter</a>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--text-soft);font-size:.82rem;">© 2026 IFRI MentorLink · Université d'Abomey-Calavi</p>
+  </div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script id="music-player-script" data-src="{{ url_for('static', filename='audio/background-music.mp3') }}" src="{{ url_for('static', filename='js/music.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/welcome-clock.js') }}"></script>
+</body>
+</html>
