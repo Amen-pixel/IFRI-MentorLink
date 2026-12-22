@@ -957,14 +957,10 @@ body { overflow-x:hidden; }
 .time-strip-clock { font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .time-strip-date { font-weight: 600; text-transform: capitalize; }
 .time-strip-tz { color: var(--text-soft); font-weight: 600; font-size: .8rem; }
-.time-strip-msg { color: #B45309; font-weight: 700; }
-[data-theme="dark"] .time-strip-msg { color: #FBBF24; }
-.time-strip-next {
-  background: none; border: 1px solid var(--border-color); border-radius: 999px;
-  width: 28px; height: 28px; display: inline-grid; place-items: center;
-  color: var(--accent); cursor: pointer; font-size: 1rem; line-height: 1; flex: 0 0 28px;
-}
-.time-strip-next:hover { border-color: var(--accent); }
+/* Message d'accueil à côté du « Bonjour » (page d'accueil) */
+.welcome-beside { font-size: .95rem; font-weight: 600; color: #B45309; margin-left: .35rem; }
+[data-theme="dark"] .welcome-beside { color: #FBBF24; }
+@media (max-width: 640px) { .welcome-beside { font-size: .85rem; } }
 body.chat-page .time-strip { display: none; }
 @media (max-width: 640px) {
   .time-strip { padding: 8px 16px; gap: 8px; font-size: .85rem; }

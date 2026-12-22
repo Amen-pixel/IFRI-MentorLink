@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span>Bonjour, {{ current_user.prenom }} 👋</div>
+    <div class="page-title"><span class="page-icon" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span>Bonjour, {{ current_user.prenom }} 👋 <span class="welcome-beside" data-welcome-msg aria-live="polite">— Que veux-tu découvrir aujourd'hui ?</span></div>
     <div style="font-size:0.8rem;color:var(--text-soft);margin-top:0.2rem;">{{ now.strftime('%A %d %B %Y') if now else '' }}</div>
   </div>
   <a href="{{ url_for('profil.nouvelle_offre') }}" class="btn btn-primary">+ Nouvelle offre</a>

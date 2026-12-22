@@ -1,8 +1,8 @@
-/* Horloge du Bénin + message d'accueil rotatif (pages connectées).
+/* Horloge du Bénin + message d'accueil (à côté du « Bonjour » sur l'accueil).
    - Heure en direct (Africa/Porto-Novo, UTC+1), mise à jour chaque seconde.
-   - Message du jour : choisi par la date (même message toute la journée,
-     nouveau le lendemain à chaque ouverture). Le bouton ↻ force le suivant
-     pour la session en cours. */
+   - Message : choisi au hasard à chaque ouverture de l'accueil, toujours
+     différent de celui de l'ouverture précédente. Aucun bouton : pas de
+     changement manuel, tout est automatique. */
 (function () {
   var MESSAGES = [
     "Que veux-tu découvrir aujourd'hui ?",
@@ -16,44 +16,29 @@
     "Un petit pas aujourd'hui, un grand progrès demain.",
     "Pose la première question, le matching fait le reste."
   ];
-  var KEY = 'mentorlink-welcome-idx';
+  var KEY = 'mentorlink-welcome-last';
 
-  function jourBenin() {
+  function nouveauMessage() {
+    var dernier = null;
     try {
-      var s = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Porto-Novo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      var parts = s.split('-').map(Number);
-      return Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
-    } catch (e) {
-      return Math.floor(Date.now() / 86400000);
-    }
-  }
-
-  function messageDuJour() {
-    var idx = null;
-    try {
-      var stored = sessionStorage.getItem(KEY);
-      if (stored !== null) idx = parseInt(stored, 10);
+      var stocke = localStorage.getItem(KEY);
+      if (stocke !== null) dernier = parseInt(stocke, 10);
     } catch (e) {}
-    if (idx === null || !isFinite(idx)) idx = ((jourBenin() % MESSAGES.length) + MESSAGES.length) % MESSAGES.length;
-    return { idx: idx, texte: MESSAGES[idx] };
+    var idx = Math.floor(Math.random() * MESSAGES.length);
+    if (dernier !== null && isFinite(dernier) && MESSAGES.length > 1) {
+      while (idx === dernier) idx = Math.floor(Math.random() * MESSAGES.length);
+    }
+    try { localStorage.setItem(KEY, String(idx)); } catch (e) {}
+    return MESSAGES[idx];
   }
 
-  function appliquerMessage(texte) {
-    document.querySelectorAll('[data-welcome-msg]').forEach(function (el) {
-      el.textContent = texte;
-    });
+  // Nouveau message à chaque ouverture de la page qui l'affiche (accueil).
+  // Sur les autres pages (aucun élément), rien n'est consommé.
+  var cibles = document.querySelectorAll('[data-welcome-msg]');
+  if (cibles.length) {
+    var texte = '— ' + nouveauMessage();
+    cibles.forEach(function (el) { el.textContent = texte; });
   }
-
-  var actuel = messageDuJour();
-  appliquerMessage(actuel.texte);
-
-  document.querySelectorAll('[data-welcome-next]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      actuel.idx = (actuel.idx + 1) % MESSAGES.length;
-      try { sessionStorage.setItem(KEY, String(actuel.idx)); } catch (e) {}
-      appliquerMessage(MESSAGES[actuel.idx]);
-    });
-  });
 
   // Horloge du Bénin en direct
   var horloges = document.querySelectorAll('[data-benin-clock]');
@@ -65,9 +50,9 @@
     timeZone: 'Africa/Porto-Novo', weekday: 'long', day: 'numeric', month: 'long'
   });
   function tick() {
-    var texte = fmtHeure.format(new Date());
+    var texteHeure = fmtHeure.format(new Date());
     horloges.forEach(function (el) {
-      el.textContent = texte;
+      el.textContent = texteHeure;
       var d = el.parentElement && el.parentElement.querySelector('[data-benin-date]');
       if (d) d.textContent = fmtDate.format(new Date());
     });
